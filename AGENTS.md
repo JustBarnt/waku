@@ -171,8 +171,9 @@ only under `kernel/win32/`.
 ## Style
 
 - `.clang-format` (Google based, 2-space indent, 100 columns) is the formatter; run
-  `clang-format -i` on every `.cpp`/`.h` you touch. clang-format lives on `PATH` or in
-  `C:\Program Files\LLVM\bin`.
+  `clang-format -i` on every `.cpp`/`.h` you touch. clang-format lives on `PATH`, in
+  `C:\Program Files\LLVM\bin`, or in Visual Studio's C++ Clang tools (`VC\Tools\Llvm`, found with
+  `vswhere`).
 - Members use a trailing underscore: `name_`. Do not add new `m_name` members.
 - Includes are rooted at `src/`: `#include "kernel/qt/app_data.h"`, never `"app_data.h"`.
 - C++ namespaces are `waku::<unit>`: `kernel`, `control`, `host` or the feature name.

@@ -79,6 +79,17 @@ function Find-ClangFormat {
     if ($cmd) { return $cmd.Source }
     $fallback = 'C:\Program Files\LLVM\bin\clang-format.exe'
     if (Test-Path $fallback) { return $fallback }
+    # Visual Studio's "C++ Clang tools" component, found like build.ps1 finds Visual Studio.
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path $vswhere) {
+        $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'ARM64' } else { 'x64' }
+        foreach ($vs in @(& $vswhere -latest -products * -property installationPath)) {
+            foreach ($sub in @("VC\Tools\Llvm\$arch\bin", 'VC\Tools\Llvm\bin')) {
+                $exe = Join-Path (Join-Path $vs $sub) 'clang-format.exe'
+                if (Test-Path $exe) { return $exe }
+            }
+        }
+    }
     return $null
 }
 
@@ -128,7 +139,7 @@ if ($SkipFormat) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $clang = Find-ClangFormat
     if (-not $clang) {
-        Add-Result 'format' 'FAIL' 'clang-format not found on PATH or in C:\Program Files\LLVM\bin' $sw.Elapsed.TotalSeconds
+        Add-Result 'format' 'FAIL' 'clang-format not found on PATH, in C:\Program Files\LLVM\bin or in Visual Studio (C++ Clang tools)' $sw.Elapsed.TotalSeconds
     } else {
         if ($Staged) {
             $files = @(git diff --cached --name-only --diff-filter=ACMR -- $formatDirs)
