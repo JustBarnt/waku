@@ -97,6 +97,15 @@ function Get-VcvarsScript([string]$PresetName) {
     $dir = $env:WAKU_VCVARS_DIR
     if (-not $dir) {
         $dir = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build'
+        if (-not (Test-Path $dir)) {
+            # No 2022 BuildTools: the newest Visual Studio with the C++ tools, as build.ps1 finds it.
+            $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+            if (Test-Path $vswhere) {
+                $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath |
+                    Select-Object -First 1
+                if ($vs) { $dir = Join-Path $vs 'VC\Auxiliary\Build' }
+            }
+        }
     }
     $hostArch = $env:PROCESSOR_ARCHITEW6432
     if (-not $hostArch) { $hostArch = $env:PROCESSOR_ARCHITECTURE }
@@ -109,16 +118,37 @@ function Get-VcvarsScript([string]$PresetName) {
     return (Join-Path $dir $bat)
 }
 
+# The MSVC version the preset's overlay triplet pins (cmake\triplets, VCPKG_PLATFORM_TOOLSET_VERSION),
+# when that toolset is installed next to `Vcvars`; "" otherwise. build.ps1 pins the same one, so a
+# build folder both scripts use keeps one compiler and one set of headers.
+function Get-PinnedToolset([string]$Vcvars, [string]$PresetName) {
+    $arch = ($PresetName -split '-')[0]
+    $triplet = Join-Path $repo "cmake\triplets\$arch-windows-static-md.cmake"
+    if (-not (Test-Path $triplet)) { return '' }
+    $match = Select-String -Path $triplet -Pattern 'VCPKG_PLATFORM_TOOLSET_VERSION\s+([\d.]+)' |
+        Select-Object -First 1
+    if (-not $match) { return '' }
+    $version = $match.Matches[0].Groups[1].Value
+    $msvc = Join-Path (Split-Path $Vcvars) '..\..\Tools\MSVC'
+    $installed = @(Get-ChildItem -LiteralPath $msvc -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like "$version*" })
+    if ($installed.Count -eq 0) { return '' }
+    return $version
+}
+
 function Invoke-InVsEnv([string]$Name, [string]$Vcvars, [string]$Command) {
     $vcpkg = $env:VCPKG_ROOT_OVERRIDE
     if (-not $vcpkg) { $vcpkg = 'C:\vcpkg' }
+    # vcvars*.bat hands its arguments to vcvarsall.bat.
+    $pinned = Get-PinnedToolset $Vcvars $Preset
+    $vcArgs = if ($pinned) { " -vcvars_ver=$pinned" } else { '' }
     # A .cmd file avoids the cmd.exe quoting differences between PowerShell 5.1 and 7.
     # vcvars resets VCPKG_ROOT to the bundled vcpkg, so set it afterwards.
     $script = Join-Path $repo "build\check-$Name.cmd"
     New-Item -ItemType Directory -Force -Path (Split-Path $script) | Out-Null
     $lines = @(
         '@echo off',
-        "call `"$Vcvars`" >nul 2>nul",
+        "call `"$Vcvars`"$vcArgs >nul 2>nul",
         'if errorlevel 1 exit /b %errorlevel%',
         "set `"VCPKG_ROOT=$vcpkg`"",
         $Command,
@@ -576,12 +606,17 @@ if ($Analyze) {
     } else {
         Write-Step "configure (cmake --preset $Preset)"
         $sw = [Diagnostics.Stopwatch]::StartNew()
-        $code = Invoke-InVsEnv 'configure' $vcvars "cmake --preset $Preset -DWAKU_ANALYZE=OFF"
+        # As build.ps1: the overlay triplet with its pinned toolset, set or cleared every time so a
+        # value an earlier run left in the cache cannot linger.
+        $pinned = Get-PinnedToolset $vcvars $Preset
+        $overlay = if ($pinned) { "-DVCPKG_OVERLAY_TRIPLETS=`"$(Join-Path $repo 'cmake\triplets')`"" } else { '-DVCPKG_OVERLAY_TRIPLETS=' }
+        $code = Invoke-InVsEnv 'configure' $vcvars "cmake --preset $Preset -DWAKU_ANALYZE=OFF $overlay"
         if ($code -ne 0) {
             Add-Result 'configure' 'FAIL' "exit $code" $sw.Elapsed.TotalSeconds
             Add-Result 'build' 'SKIP' 'configure failed' 0
         } else {
-            Add-Result 'configure' 'PASS' (Split-Path $vcvars -Leaf) $sw.Elapsed.TotalSeconds
+            $detail = (Split-Path $vcvars -Leaf) + $(if ($pinned) { " (MSVC $pinned)" } else { '' })
+            Add-Result 'configure' 'PASS' $detail $sw.Elapsed.TotalSeconds
             Write-Step "build (cmake --build --preset $Preset)"
             $sw = [Diagnostics.Stopwatch]::StartNew()
             $code = Invoke-InVsEnv 'build' $vcvars "cmake --build --preset $Preset"
