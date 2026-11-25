@@ -227,15 +227,14 @@ TEST(PopupPlacementTest, TheQmlEdgeForADockMatches) {
 // ---- point anchors (Quickshell's anchor.rect of size 0) ----
 
 TEST(PopupPlacementTest, APointAnchorPutsTheCornerThereAndGrowsDownAndRight) {
-  const QPointF p =
-      PopupPlacement::placeAtPoint(QPointF(300, 50), kSize, kScreen, Edges::None, 8);
+  const QPointF p = PopupPlacement::placeAtPoint(QPointF(300, 50), kSize, kScreen, Edges::None, 8);
   EXPECT_DOUBLE_EQ(p.x(), 300);
   EXPECT_DOUBLE_EQ(p.y(), 50);
 }
 
 TEST(PopupPlacementTest, APointAnchorFollowsGravity) {
-  const QPointF upLeft = PopupPlacement::placeAtPoint(QPointF(500, 500), kSize, kScreen,
-                                                      Edges::Top | Edges::Left, 8);
+  const QPointF upLeft =
+      PopupPlacement::placeAtPoint(QPointF(500, 500), kSize, kScreen, Edges::Top | Edges::Left, 8);
   EXPECT_DOUBLE_EQ(upLeft.x(), 300);
   EXPECT_DOUBLE_EQ(upLeft.y(), 400);
   // Only a vertical flag: centred horizontally on the point.
@@ -252,8 +251,8 @@ TEST(PopupPlacementTest, APointAnchorFlipsAndClampsToStayOnScreen) {
   EXPECT_DOUBLE_EQ(flipped.x(), 750);
   EXPECT_DOUBLE_EQ(flipped.y(), 650);
   // Too big for either side: clamped inside the margin.
-  const QPointF clamped = PopupPlacement::placeAtPoint(QPointF(500, 400), QSizeF(200, 700),
-                                                       kScreen, Edges::None, 8);
+  const QPointF clamped =
+      PopupPlacement::placeAtPoint(QPointF(500, 400), QSizeF(200, 700), kScreen, Edges::None, 8);
   EXPECT_DOUBLE_EQ(clamped.y(), 800 - 700 - 8);
 }
 

@@ -33,8 +33,8 @@ struct ParsedRules {
 };
 
 // The rules of the shell: a list of maps `{process, class, title, action}` (`action` is "ignore",
-// "float", "tile" or "settle", default "ignore"). An entry that sets no matcher, has an unknown action or a
-// title that is not a valid regular expression is skipped and reported in `errors`.
+// "float", "tile" or "settle", default "ignore"). An entry that sets no matcher, has an unknown
+// action or a title that is not a valid regular expression is skipped and reported in `errors`.
 ParsedRules parseRules(const QVariantList& entries);
 
 // The action of the first rule that matches, or nothing.

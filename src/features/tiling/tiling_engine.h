@@ -353,7 +353,7 @@ class TilingEngine {
   unsigned settleSerial_ = 0;
   // Placed, and the readback has not run yet: the bounds seen until then can be stale.
   std::set<WindowId> verifying_;
-  std::set<WindowId> wasTop_;   // tops of stacks (two windows or more) at the last retile
+  std::set<WindowId> wasTop_;  // tops of stacks (two windows or more) at the last retile
   std::set<WorkspaceKey> retiles_;
   bool flushScheduled_ = false;
   // Tasks hold a weak copy: a task that outlives stop() or the engine does nothing.

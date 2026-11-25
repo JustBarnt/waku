@@ -43,15 +43,15 @@ bool isFullScreenApplication(const ForegroundWindow& window);
 // taskbar). Without one: QUNS_ACCEPTS_NOTIFICATIONS, what Explorer says on an ordinary desktop.
 //
 // Explorer answers QUNS_BUSY whenever a window covers a whole monitor, and Octalia's MainScreen (a
-// click-through topmost window over its monitor) is such a window, so Explorer says busy for as long
-// as the shell runs. That busy is not passed on: programs that ask (Discord) would drop every
+// click-through topmost window over its monitor) is such a window, so Explorer says busy for as
+// long as the shell runs. That busy is not passed on: programs that ask (Discord) would drop every
 // notification. Busy is kept only when the window in front really is another program running full
 // screen. Every other answer of Explorer's (presentation mode, quiet time, Direct3D full screen) is
 // passed on as it is.
 //
-// Explorer itself still sees the MainScreen as full screen, and that is wanted: with "do not disturb
-// in full screen" on, it puts the toasts in the notification center without a banner, and the
-// shell shows them from there instead.
+// Explorer itself still sees the MainScreen as full screen, and that is wanted: with "do not
+// disturb in full screen" on, it puts the toasts in the notification center without a banner, and
+// the shell shows them from there instead.
 std::int64_t userNotificationState(std::optional<std::int64_t> explorer,
                                    const ForegroundWindow& foreground);
 
