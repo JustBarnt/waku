@@ -334,7 +334,7 @@ new singleton, `LeaderKey`, with a row in `docs/architecture.md`.
    `!win + y : start "" wt` in `keys.conf`.
 3. Done: `refactor(kernel)`: move `ConfigWatcher`, `processNamesMatch` and window activation into
    the kernel; keymap uses them; its tests still pass.
-4. `feat(leader_key)`: config parser and navigator, with tests.
+4. Done: `feat(leader_key)`: config parser and navigator, with tests.
 5. `feat(leader_key)`: actions, the Windows system and the QML service, with tests; docs
    (`docs/architecture.md`, `docs/wiki/QML-reference.md`, a `leader.json` sample in
    `examples/config`); the scope in `tools/hooks/commit-msg` and `AGENTS.md`.
