@@ -6,3 +6,6 @@ ec10da792cf3b1d64e3bbc616659372761f12ab6
 
 # chore: rename wabar to waku
 f65e3e7d00a6a0e74b68092a30cb3465a3ae2d5c
+
+# style: format the files clang-format flags
+feb66329c9638a378f4c2f09f092057bb0579ce9
