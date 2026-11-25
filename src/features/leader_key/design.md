@@ -147,7 +147,9 @@ overlay with that message. waku never writes the file.
   leader_key), no domain knowledge, changes for reasons outside either. They become
   `kernel/win32/window_activation.{h,cpp}` and `kernel/qt/process_names.{h,cpp}`; keymap calls
   them. `waku.exe` does not link `keymap` (`keymap/design.md`), so a `DEPENDS keymap` is not an
-  option.
+  option. Only the listing and the raise move: keymap's title fallback (`windowMatchesTarget`)
+  stays in keymap, and the leader key matches the executable only, so a browser tab titled
+  "Slack" is never raised for Slack.
 - **The file watcher moves to the kernel too.** `keymap::ConfigWatcher` (`config_watcher.h`,
   400 ms debounce, file and folder) gets its second user; it becomes `kernel/qt/config_watcher.*`.
 - **Folders** open with `ShellExecuteEx` on the folder path (verb `open`, Explorer). A missing
@@ -330,8 +332,8 @@ new singleton, `LeaderKey`, with a row in `docs/architecture.md`.
    after the parser merge, because `!` lives in that parser, and before the leader, so a shell can
    bind its leader as `!win+space`. It can be tried before any leader code:
    `!win + y : start "" wt` in `keys.conf`.
-3. `refactor(kernel)`: move `ConfigWatcher`, `processNamesMatch` and window activation into the
-   kernel; keymap uses them; its tests still pass.
+3. Done: `refactor(kernel)`: move `ConfigWatcher`, `processNamesMatch` and window activation into
+   the kernel; keymap uses them; its tests still pass.
 4. `feat(leader_key)`: config parser and navigator, with tests.
 5. `feat(leader_key)`: actions, the Windows system and the QML service, with tests; docs
    (`docs/architecture.md`, `docs/wiki/QML-reference.md`, a `leader.json` sample in

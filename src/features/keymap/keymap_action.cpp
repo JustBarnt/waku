@@ -4,7 +4,7 @@
 #include <QDir>
 
 #include "control/control.h"
-#include "features/keymap/window_match.h"
+#include "kernel/qt/process_names.h"
 
 namespace waku::keymap {
 namespace {
@@ -156,7 +156,7 @@ QString commandForForeground(const Binding& binding, const QStringList& blacklis
   };
   if (!foregroundProcess.isEmpty()) {
     for (const QString& listed : blacklist) {
-      if (processNamesMatch(listed, foregroundProcess)) {
+      if (kernel::processNamesMatch(listed, foregroundProcess)) {
         return skip(QStringLiteral("%1 is on the blacklist").arg(foregroundProcess));
       }
     }
@@ -166,7 +166,8 @@ QString commandForForeground(const Binding& binding, const QStringList& blacklis
   for (const AppRule& rule : binding.rules) {
     if (rule.isDefault) {
       fallback = &rule;
-    } else if (!foregroundProcess.isEmpty() && processNamesMatch(rule.process, foregroundProcess)) {
+    } else if (!foregroundProcess.isEmpty() &&
+               kernel::processNamesMatch(rule.process, foregroundProcess)) {
       if (rule.ignore) return skip(QStringLiteral("%1 is set to Ignore").arg(rule.process));
       return rule.command;
     }

@@ -1,12 +1,9 @@
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
-#include <QEventLoop>
 #include <QFile>
 #include <QTemporaryDir>
-#include <QTimer>
 
-#include "features/keymap/config_watcher.h"
 #include "features/keymap/keymap_daemon.h"
 #include "features/keymap/testing/keymap_fakes.h"
 #include "features/keymap/testing/whkdrc_sample.h"
@@ -254,31 +251,4 @@ TEST(KeymapDaemon, LoadFileAndReloadIfChanged) {
   EXPECT_EQ(rig.daemon.boundCount(), 2);
   EXPECT_FALSE(rig.daemon.loadFile(dir.filePath(QStringLiteral("missing.conf"))).applied);
   EXPECT_EQ(rig.daemon.boundCount(), 2);
-}
-
-TEST(KeymapConfigWatcher, ACallbackFollowsAChangeOfTheFile) {
-  QTemporaryDir dir;
-  ASSERT_TRUE(dir.isValid());
-  const QString path = dir.filePath(QStringLiteral("keys.conf"));
-  {
-    QFile file(path);
-    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
-    file.write("alt + a : one\n");
-  }
-  int calls = 0;
-  QEventLoop loop;
-  ConfigWatcher watcher(
-      path,
-      [&] {
-        ++calls;
-        loop.quit();
-      },
-      50);
-  QTimer::singleShot(100, &loop, [&path] {
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Append)) file.write("alt + b : two\n");
-  });
-  QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-  loop.exec();
-  EXPECT_GE(calls, 1);
 }

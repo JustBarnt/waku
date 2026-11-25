@@ -137,11 +137,14 @@ An unknown or malformed `waku:` command is an error of its line at load time.
 |---|---|
 | `keymap_parser.*`, `keymap_types.h` | Pure: text to bindings and issues (combinations through `kernel::parseHotkeyCombo`). |
 | `keymap_action.*` | Pure: `parseAction`, `shellInvocation`, `commandForForeground`. |
-| `window_match.*` | Pure: how a name or a title matches a window. |
+| `window_match.*` | Pure: how `activate-or-launch` matches a window (the executable, else a title part). |
 | `keymap_daemon.*` | The table: load, register, press, pause, run. |
-| `config_watcher.*` | Debounced file watch. |
 | `keymap_system.h` | Interfaces: `ProcessLauncher`, `WindowSystem`, `ControlClient`; `PipeControlClient`. |
 | `win32/keymap_system_win.cpp` | The Windows `ProcessLauncher` and `WindowSystem`. |
+
+From the kernel, shared with leader_key: `kernel/qt/config_watcher.*` (the debounced file watch),
+`kernel/qt/process_names.*` (`processNamesMatch`), `kernel/win32/window_activation.*` (the app
+windows front to back, the process name of a window, raising one).
 | `testing/` | Fakes and a copy of a real `whkdrc`, for tests only. |
 
 The daemon and its pieces are in this feature; the program around it (`keys_args.*` the command

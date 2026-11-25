@@ -1,9 +1,9 @@
-#include "features/keymap/config_watcher.h"
+#include "kernel/qt/config_watcher.h"
 
 #include <QDir>
 #include <QFileInfo>
 
-namespace waku::keymap {
+namespace waku::kernel {
 
 ConfigWatcher::ConfigWatcher(QString path, std::function<void()> changed, int debounceMs,
                              QObject* parent)
@@ -34,4 +34,4 @@ void ConfigWatcher::rearm() {
   }
 }
 
-}  // namespace waku::keymap
+}  // namespace waku::kernel
