@@ -33,6 +33,9 @@ deployed `modules\waku\widgets` folder show their properties and usage examples.
   `fontFamily`, `fontSize`, `radius`, `padding` and `spacing`. Built-in widgets read `Theme`.
 - `Clock`: built-in widget with `format`, `tooltipFormat` and `calendar`.
 - `GlobalShortcut`: use `name` and optionally `keys`; handle `onPressed` and `onReleased`.
+  `keys` takes the same combinations as the [wakukeys](wakukeys.md) keys file: `"alt+e"`,
+  `"ctrl+shift+f5"`, `"alt + oem_period"`, with the same key names. A combination it cannot read
+  is logged with the reason.
 - `IpcHandler`: declare a `target`, `enabled` and QML functions callable with `wakuc call`.
 - `PanelWindow`, `FloatingWindow`, `Region` and `Variants`: lower-level window, input and
   multi-screen building blocks.

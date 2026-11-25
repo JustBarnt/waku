@@ -22,8 +22,9 @@ struct HotkeyCombo {
                                         : virtualKey < other.virtualKey;
   }
 };
-// "alt+e", "ctrl+shift+f5", "win+space": modifiers alt/ctrl/control/shift/win/windows/super/meta
-// plus one letter, digit, F1..F24 or space. Case and spaces do not matter. nullopt otherwise.
+// "alt+e", "ctrl+shift+f5", "alt + shift + oem_4": the combination, or nullopt when the text is not
+// one. The syntax, the key names and the error text are in kernel/qt/key_names.h
+// (parseHotkeyCombo).
 std::optional<HotkeyCombo> parseHotkey(const QString& keys);
 
 // Where the keys live. The real one calls RegisterHotKey on the GUI thread and receives WM_HOTKEY

@@ -3,8 +3,8 @@
 #include <QRegularExpression>
 #include <map>
 
-#include "features/keymap/key_names.h"
 #include "features/keymap/keymap_action.h"
+#include "kernel/qt/key_names.h"
 
 namespace waku::keymap {
 
@@ -49,7 +49,7 @@ struct Builder {
 
   // Parses the keys of a binding; false (and an issue) when they are bad or taken.
   bool takeKeys(int line, const QString& keysText, Binding* binding) {
-    const ComboParse parsed = parseCombo(keysText);
+    const kernel::HotkeyParse parsed = kernel::parseHotkeyCombo(keysText);
     if (!parsed.combo) {
       issue(line, parsed.error);
       return false;
@@ -177,7 +177,7 @@ KeymapParseResult parseKeymap(const QString& text) {
                         QStringLiteral("unknown shell '%1' (cmd, pwsh or powershell)").arg(arg));
         }
       } else if (name == QLatin1String("pause")) {
-        const ComboParse parsed = parseCombo(arg);
+        const kernel::HotkeyParse parsed = kernel::parseHotkeyCombo(arg);
         if (!parsed.combo) {
           builder.issue(lineNo, QStringLiteral(".pause: %1").arg(parsed.error));
         } else {

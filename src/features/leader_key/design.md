@@ -75,7 +75,7 @@ waku reads:
 - `iconPath` is read and ignored in v1. The overlay can show the app icon through
   `image://appicon/<id>` instead.
 - `key` in v1 is one printable character, case-sensitive (`"o"` and `"O"` differ), or a key name
-  as in `keymap/key_names.cpp` (`space`, `tab`, `enter`, F-keys, arrows), matched through Qt's key
+  as in `kernel/qt/key_names.cpp` (`space`, `tab`, `enter`, F-keys, arrows), matched through Qt's key
   code (see Decisions). Leader Key writes special keys through its `KeyMaps.text`, whose names are
   not mapped to those yet (open point).
 - macOS values (`/Applications/Safari.app`) do not resolve on Windows; such a node loads and fails
@@ -161,7 +161,7 @@ overlay with that message. waku never writes the file.
   When `event.text` is empty or matches no entry of the current group, `press()` falls back to
   the key itself, in one of two ways:
   - **A key with no text** (F-keys, arrows, Enter, Tab, Space): Qt's key code (`event.key`) gives
-    the name, as in `keymap/key_names.cpp` (`Qt.Key_Left` → `left`, `Qt.Key_F5` → `f5`). No scan
+    the name, as in `kernel/qt/key_names.cpp` (`Qt.Key_Left` → `left`, `Qt.Key_F5` → `f5`). No scan
     code is involved, so extended keys (an arrow and a numpad key share a scan code) need no
     handling.
   - **A letter or digit whose text does not match** (non-Latin layouts, dead keys): the scan code.
@@ -317,8 +317,8 @@ new singleton, `LeaderKey`, with a row in `docs/architecture.md`.
 
 ## Order of work
 
-1. `refactor(kernel)`: one key parser. Move keymap's key-name table and `modifierForName`
-   (`keymap/key_names.cpp`) to the kernel. `kernel::parseHotkey` accepts both forms (`alt+e` and
+1. Done: `refactor(kernel)`: one key parser. Move keymap's key-name table and `modifierForName`
+   (`keymap/key_names.cpp`) to the kernel (`kernel/qt/key_names.*`). `kernel::parseHotkey` accepts both forms (`alt+e` and
    whkd's `alt + shift + oem_4`), the full key names, and keeps its own aliases `windows`, `super`,
    `meta`. keymap keeps only the whkd parts (blocks, `.shell`, comments) and builds its combos
    through the kernel. `GlobalShortcut` then gets every key keymap knows, and the hook's `!` marker
@@ -347,9 +347,9 @@ new singleton, `LeaderKey`, with a row in `docs/architecture.md`.
   binds. `!win+space` is a personal opt-in through the hook (Order of work step 2), never a
   default: it gives up Windows' input-language switch (see the warning there). Without the hook,
   `win+space` cannot be registered: `RegisterHotKey` refuses it and wakukeys logs "taken by another
-  program" (modifiers 8, key 32), while `win+y` binds. Today `kernel::parseHotkey` accepts only
-  letters, digits, F1-F24 and space; after the parser merge (step 1) it takes every keymap key
-  name, so `alt+oem_period` or `ctrl+oem_1` work too.
+  program" (modifiers 8, key 32), while `win+y` binds. Since the parser merge (step 1)
+  `kernel::parseHotkey` takes every key name of the keys file, so `alt+oem_period` or
+  `ctrl+oem_1` work too.
 - **The overlay for a group** (the shell's side): a title line with breadcrumbs
   (`Leader › Open ›`, from `path` labels), then a grid of key caps with the label and, for a group,
   a `›` and the count; app entries with their `image://appicon` icon. A rejected key shakes the

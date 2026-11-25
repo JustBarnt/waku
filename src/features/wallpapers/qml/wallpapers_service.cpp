@@ -20,6 +20,7 @@
 #include "features/wallpapers/win32/window_focus.h"
 #include "features/workspaces/virtual_desktops.h"
 #include "kernel/qt/app_data.h"
+#include "kernel/qt/key_names.h"
 #include "kernel/qt/live_desktop.h"
 #include "kernel/win32/window_focus.h"
 
@@ -208,13 +209,14 @@ void Wallpapers::configure(const QString& imagePath, const QString& hotkey,
     kernel::Hotkeys& hotkeys = kernel::Hotkeys::instance();
     if (!hotkeys.active()) return;
     if (hotkey.trimmed().isEmpty()) return;
-    const auto combo = kernel::parseHotkey(hotkey);
-    if (!combo) {
-      qWarning().noquote() << "Wallpapers: cannot parse hotkey" << hotkey;
+    const kernel::HotkeyParse parsed = kernel::parseHotkeyCombo(hotkey);
+    if (!parsed.combo) {
+      qWarning().noquote() << "Wallpapers: cannot parse hotkey" << hotkey << "(" << parsed.error
+                           << ")";
       return;
     }
     // The callback never outlives this object: the destructor removes the handle.
-    hotkeyHandle_ = hotkeys.add(*combo, [this] { onHotkey(); });
+    hotkeyHandle_ = hotkeys.add(*parsed.combo, [this] { onHotkey(); });
     if (hotkeyHandle_ == 0) {
       qWarning().noquote() << "Wallpapers: could not register hotkey" << hotkey
                            << "(already taken?)";

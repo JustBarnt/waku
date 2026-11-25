@@ -90,7 +90,7 @@ reuse). One line is one item.
 
 | Item | Syntax | Notes |
 |---|---|---|
-| Binding | `alt + shift + oem_4 : command` | Keys are split at `+`. Modifiers: `alt`, `ctrl` (`control`), `shift`, `win`, in any order and case; `lalt`, `rctrl`, `lwin` ... count as the plain modifier because `RegisterHotKey` cannot tell the sides apart. Exactly one other key. The command is everything after the first `:`. |
+| Binding | `alt + shift + oem_4 : command` | Keys are split at `+`. Modifiers: `alt` (`menu`), `ctrl` (`control`), `shift`, `win` (`windows`, `super`, `meta`), in any order and case; `lalt`, `rctrl`, `lwin` ... count as the plain modifier because `RegisterHotKey` cannot tell the sides apart. Exactly one other key. The command is everything after the first `:`. |
 | Comment | `# text` | A whole line, or after a command when `#` follows a space and is not inside `"..."` or `'...'`. |
 | Shell | `.shell cmd` / `pwsh` / `powershell` | Default `powershell`. |
 | Pause | `.pause alt + shift + p` | That key toggles every other binding off and on. |
@@ -109,8 +109,10 @@ Key names are the virtual-key names without `VK_`, in any case: `a`-`z`, `0`-`9`
 `oem_plus oem_comma oem_minus oem_period`, `volume_up/down/mute`, `media_*`, `browser_*`,
 `launch_*`, `snapshot pause capital numlock scroll apps sleep help select print execute`, and more.
 Aliases: `enter`, `esc`, `backspace`, `pageup`, `pagedown`, `ins`, `del`, `printscreen`,
-`capslock`. `next` is Page Down and `prior` is Page Up, as in whkd. The table is
-`key_names.cpp`.
+`capslock`. `next` is Page Down and `prior` is Page Up, as in whkd. The table and the combination
+parser are the kernel's (`kernel/qt/key_names.cpp`, `parseHotkeyCombo`), shared with
+`GlobalShortcut.keys` and the wallpaper gallery hotkey, so a combination is written the same way in
+QML and in this file.
 
 ## Actions
 
@@ -133,7 +135,7 @@ An unknown or malformed `waku:` command is an error of its line at load time.
 
 | File | Role |
 |---|---|
-| `keymap_parser.*`, `key_names.*`, `keymap_types.h` | Pure: text to bindings and issues. |
+| `keymap_parser.*`, `keymap_types.h` | Pure: text to bindings and issues (combinations through `kernel::parseHotkeyCombo`). |
 | `keymap_action.*` | Pure: `parseAction`, `shellInvocation`, `commandForForeground`. |
 | `window_match.*` | Pure: how a name or a title matches a window. |
 | `keymap_daemon.*` | The table: load, register, press, pause, run. |

@@ -23,6 +23,8 @@ add_library(waku_kernel STATIC
   qt/gui_post.h
   qt/hotkeys.h
   qt/hotkeys.cpp
+  qt/key_names.h
+  qt/key_names.cpp
   qt/linger.h
   qt/linger.cpp
   qt/live_desktop.h

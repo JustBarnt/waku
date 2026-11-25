@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <vector>
 
+#include "kernel/qt/key_names.h"
+
 namespace waku::host {
 namespace {
 
@@ -64,12 +66,13 @@ void GlobalShortcut::applyKeys() {
   const bool was = isRegistered();
   release();
   if (!keys_.trimmed().isEmpty()) {
-    const std::optional<kernel::HotkeyCombo> combo = kernel::parseHotkey(keys_);
-    if (!combo) {
-      qWarning().noquote() << "GlobalShortcut" << name_ << ": cannot read keys" << keys_;
+    const kernel::HotkeyParse parsed = kernel::parseHotkeyCombo(keys_);
+    if (!parsed.combo) {
+      qWarning().noquote() << "GlobalShortcut" << name_ << ": cannot read keys" << keys_ << "("
+                           << parsed.error << ")";
     } else {
       // The callback never outlives this object: the destructor removes the handle.
-      handle_ = kernel::Hotkeys::instance().add(*combo, [this] { fire(); });
+      handle_ = kernel::Hotkeys::instance().add(*parsed.combo, [this] { fire(); });
     }
   }
   if (was != isRegistered()) emit registeredChanged();
