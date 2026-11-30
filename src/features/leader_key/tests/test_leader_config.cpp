@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <QFile>
 #include <QStringList>
 
 #include "features/leader_key/leader_config.h"
@@ -170,6 +171,16 @@ TEST(LeaderConfig, DisplayLabels) {
   node.type = NodeType::Waku;
   node.value = QStringLiteral("tile toggle");
   EXPECT_EQ(displayLabel(node), QStringLiteral("tile toggle"));
+}
+
+// The sample the repository ships (examples/config/leader.json) loads without an issue.
+TEST(LeaderConfig, TheExampleFileLoadsWithoutIssues) {
+  QFile file(QStringLiteral(WAKU_EXAMPLES_DIR "/config/leader.json"));
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  const ConfigParse result = parseConfig(file.readAll());
+  ASSERT_TRUE(result.root.has_value()) << result.error.toStdString();
+  EXPECT_TRUE(result.issues.empty()) << issueTexts(result).join(u'\n').toStdString();
+  EXPECT_EQ(result.root->children.size(), 4u);
 }
 
 TEST(LeaderConfig, CanonicalKeys) {

@@ -1,0 +1,27 @@
+{
+  "type": "group",
+  "actions": [
+    { "key": "t", "type": "application", "value": "wt", "label": "Terminal" },
+    { "key": "e", "type": "folder", "value": "~", "label": "Home" },
+    {
+      "key": "o",
+      "type": "group",
+      "label": "Open",
+      "actions": [
+        { "key": "b", "type": "application", "value": "Microsoft Edge" },
+        { "key": "c", "type": "application", "value": "Visual Studio Code" },
+        { "key": "n", "type": "application", "value": "notepad", "label": "Notepad" }
+      ]
+    },
+    {
+      "key": "f",
+      "type": "group",
+      "label": "Folders",
+      "actions": [
+        { "key": "d", "type": "folder", "value": "~\\Downloads", "label": "Downloads" },
+        { "key": "D", "type": "folder", "value": "~\\Documents", "label": "Documents" },
+        { "key": "a", "type": "folder", "value": "%APPDATA%", "label": "AppData" }
+      ]
+    }
+  ]
+}

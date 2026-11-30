@@ -108,6 +108,22 @@ TEST(LeaderNavigator, TheFallbackCoversANonLatinLayout) {
             QStringLiteral("Windows Terminal"));
 }
 
+TEST(LeaderNavigator, QtKeysWithoutTextHaveNames) {
+  EXPECT_EQ(keyNameForQtKey(Qt::Key_Left), QStringLiteral("left"));
+  EXPECT_EQ(keyNameForQtKey(Qt::Key_F5), QStringLiteral("f5"));
+  EXPECT_EQ(keyNameForQtKey(Qt::Key_F24), QStringLiteral("f24"));
+  EXPECT_EQ(keyNameForQtKey(Qt::Key_Return), QStringLiteral("enter"));
+  EXPECT_EQ(keyNameForQtKey(Qt::Key_Enter), QStringLiteral("enter"));
+  EXPECT_EQ(keyNameForQtKey(Qt::Key_PageDown), QStringLiteral("pagedown"));
+  EXPECT_TRUE(keyNameForQtKey(Qt::Key_A).isEmpty());
+  EXPECT_TRUE(keyNameForQtKey(Qt::Key_Escape).isEmpty());  // the shell's: cancel()
+  // Every name is one the config accepts.
+  for (int key : {int(Qt::Key_Left), int(Qt::Key_F1), int(Qt::Key_Tab), int(Qt::Key_Space),
+                  int(Qt::Key_Home), int(Qt::Key_Insert), int(Qt::Key_Delete)}) {
+    EXPECT_TRUE(canonicalKey(keyNameForQtKey(key)).has_value()) << key;
+  }
+}
+
 TEST(LeaderNavigator, ANewTreeStartsAtItsRoot) {
   Navigator navigator(tree());
   navigator.press(QStringLiteral("o"));

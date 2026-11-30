@@ -19,7 +19,8 @@ Status: design only, nothing built.
 | `items` | the entries of the current group, in file order: `{ key, label, type, isGroup, count }` (`count`: entries of a group) |
 | `screenName` | the `QScreen::name()` of the monitor of the window that was in front, else the one under the cursor; the shell shows the overlay there |
 | `configPath`, `error`, `issues` | the file; why the last load failed (`""` when it did not); the skipped nodes (`actions[2].actions[0]: duplicate key 's'`) |
-| `open()` | records the foreground window, resets to the root, sets `active` |
+| `open()` | records the foreground window, resets to the root, sets `active`; while open, back to the root |
+| `toggle()` | `open()` when closed, `cancel()` when open (what the leader `GlobalShortcut` calls) |
 | `press(text, key, scanCode, modifiers)` | `text` is the typed text (`event.text`); `key` (`event.key`), `scanCode` (`event.nativeScanCode`) and `modifiers` serve the key fallback (see Decisions). A group: enter it. An action: close, then run it. Unknown: emit `rejected(text)` and stay |
 | `back()` | up one group; at the root, `cancel()` |
 | `cancel()` | close and give the focus back to the recorded window |
@@ -30,7 +31,7 @@ Status: design only, nothing built.
 A shell wires it in a few lines:
 
 ```qml
-GlobalShortcut { name: "leader"; keys: "alt+k"; onPressed: LeaderKey.open() }
+GlobalShortcut { name: "leader"; keys: "alt+k"; onPressed: LeaderKey.toggle() }
 
 PanelWindow {
     visible: LeaderKey.active        // one per screen, filtered by LeaderKey.screenName
@@ -131,15 +132,24 @@ overlay with that message. waku never writes the file.
      `apps/win32/launch_win.cpp`). A shortcut: raise the top window of `startupClass + ".exe"`
      (the target's file name); else `AppsService.launch(id)`. `launch` alone would not do: for a
      shortcut it always runs `ShellExecuteEx` on the `.lnk`, a new process.
-  3. Nothing found: `failed(label, "no app named ...")`, the focus goes back.
+  3. Not in the catalogue: raise the window of that executable name, else open the name with
+     `ShellExecuteEx`, which finds App Paths entries and execution aliases (`wt`,
+     `wezterm-gui`). Only when the shell refuses: `failed(label, "no app named ...")`, the focus
+     goes back.
 
   Going through `AppsService` keeps the launcher's frecency count right.
 - **How the engine reaches `AppsService` (rule S2).** A feature includes only the root headers of
-  its `DEPENDS`, and `AppsService` is in `apps/qml/`. So `LeaderKey::create(QQmlEngine*)` takes the
-  `AppsService` singleton from the same engine and calls `byId`, `heuristicLookup` and `launch` as
-  `Q_INVOKABLE`s through the meta-object; `DesktopEntry` fields (`startupClass`, `isStoreApp`) are
-  read as properties. `DEPENDS apps` is declared for the QML use. The engine itself sees an
-  `AppDirectory` interface, so tests use a fake.
+  its `DEPENDS`, and `AppsService` is in `apps/qml/`. The composition root joins them, as it
+  already joins `Quickshell` to the host: `src/app/waku/leader_glue.h` sets
+  `LeaderKeyService::setDefaults` (the config home, and a factory for an `AppDirectory` over the
+  engine's `AppsService`, looked up on every call so a reload is followed) before the first load.
+  The plan was the meta-object (`byId` by name); the glue is typed and checked by the compiler,
+  and the feature needs no `DEPENDS apps`. Without the glue (tests, another host) there is no
+  catalogue and only paths and shell names start. The engine sees the `AppDirectory` interface,
+  so tests use a fake.
+- **toggle() and open().** The `GlobalShortcut` calls `toggle()`: the leader key pressed again
+  while the overlay is open closes it, as Leader Key does. `open()` while open goes back to the
+  root.
 - **Raising a window by executable moves to the kernel.** keymap's `activateWindow`
   (`keymap/win32/keymap_system_win.cpp`: `EnumWindows`, visible, unowned, titled, not a tool
   window; restore if minimized; `forceForegroundFocus`) and `processNamesMatch`
@@ -305,16 +315,17 @@ waku's bindings. So:
 - **Debug the matcher, not the live hook.** A debugger paused in the callback freezes keyboard
   input on the whole desktop until the timeout.
 
-## Layout (planned)
+## Layout
 
 | File | Role |
 |---|---|
 | `leader_config.*` | Pure: JSON text to a tree and issues |
-| `leader_navigator.*` | Pure: the current group, `press`, `back`, outcomes |
-| `leader_actions.*` | Resolving and running a node through `AppDirectory`, `WindowFocus`, `ShellOpener` |
+| `leader_navigator.*` | Pure: the current group, `press`, `back`, outcomes; Qt key codes to key names |
+| `leader_actions.*` | Resolving and running a node through `LeaderSystem` and `AppDirectory` |
 | `leader_system.h` | Those interfaces |
-| `win32/leader_system_win.cpp` | Recording and restoring the foreground, `ShellExecuteEx`, the monitor of a window, the scan-code mapping |
-| `qml/leader_key_service.*` | The `LeaderKey` singleton; the watcher; the `AppsService` bridge |
+| `win32/leader_system_win.cpp` | Recording and restoring the foreground, `ShellExecuteEx`, the monitor of a window (`QWindowsScreen::handle()` is the `HMONITOR`), the scan-code mapping |
+| `qml/leader_key_service.*` | The `LeaderKey` singleton; the watcher |
+| `src/app/waku/leader_glue.h` | The config home and the `AppsService` adapter (composition root) |
 | `testing/leader_fakes.h` | Fakes |
 | `tests/test_leader_*.cpp` | `LeaderConfig`, `LeaderNavigator`, `LeaderActions`, `LeaderKeyService` |
 
@@ -342,7 +353,7 @@ new singleton, `LeaderKey`, with a row in `docs/architecture.md`.
 3. Done: `refactor(kernel)`: move `ConfigWatcher`, `processNamesMatch` and window activation into
    the kernel; keymap uses them; its tests still pass.
 4. Done: `feat(leader_key)`: config parser and navigator, with tests.
-5. `feat(leader_key)`: actions, the Windows system and the QML service, with tests; docs
+5. Done: `feat(leader_key)`: actions, the Windows system and the QML service, with tests; docs
    (`docs/architecture.md`, `docs/wiki/QML-reference.md`, a `leader.json` sample in
    `examples/config`); the scope in `tools/hooks/commit-msg` and `AGENTS.md`.
 6. Shell side (outside waku): the overlay, the `GlobalShortcut`, a starter `leader.json`.

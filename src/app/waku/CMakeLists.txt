@@ -3,7 +3,7 @@
 # into the QML module waku.widgets like the features' widgets.
 waku_contribute(WIDGETS_QML_FILES SafeShell.qml DefaultShell.qml)
 
-qt_add_executable(waku WIN32 main.cpp quickshell_glue.h)
+qt_add_executable(waku WIN32 main.cpp leader_glue.h quickshell_glue.h)
 # The static QML plugins of the modules are linked so that `import waku` and `import Quickshell`
 # (and every Quickshell.* module, through waku_quickshell_modules) resolve.
 target_link_libraries(waku PRIVATE

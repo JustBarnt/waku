@@ -53,4 +53,8 @@ class Navigator {
   std::vector<const Node*> path_;
 };
 
+// The key name of a Qt key code for keys that type no text ("left", "f5", "enter", "space",
+// "pageup"), as kernel::virtualKeyForName knows them; "" for any other key.
+QString keyNameForQtKey(int qtKey);
+
 }  // namespace waku::leader_key

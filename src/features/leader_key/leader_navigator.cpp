@@ -68,4 +68,41 @@ bool Navigator::back() {
   return true;
 }
 
+QString keyNameForQtKey(int qtKey) {
+  if (qtKey >= Qt::Key_F1 && qtKey <= Qt::Key_F24) {
+    return QStringLiteral("f%1").arg(qtKey - Qt::Key_F1 + 1);
+  }
+  switch (qtKey) {
+    case Qt::Key_Left:
+      return QStringLiteral("left");
+    case Qt::Key_Right:
+      return QStringLiteral("right");
+    case Qt::Key_Up:
+      return QStringLiteral("up");
+    case Qt::Key_Down:
+      return QStringLiteral("down");
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+      return QStringLiteral("enter");
+    case Qt::Key_Tab:
+      return QStringLiteral("tab");
+    case Qt::Key_Space:
+      return QStringLiteral("space");
+    case Qt::Key_Home:
+      return QStringLiteral("home");
+    case Qt::Key_End:
+      return QStringLiteral("end");
+    case Qt::Key_PageUp:
+      return QStringLiteral("pageup");
+    case Qt::Key_PageDown:
+      return QStringLiteral("pagedown");
+    case Qt::Key_Insert:
+      return QStringLiteral("insert");
+    case Qt::Key_Delete:
+      return QStringLiteral("delete");
+    default:
+      return QString();
+  }
+}
+
 }  // namespace waku::leader_key

@@ -39,6 +39,20 @@ deployed `modules\waku\widgets` folder show their properties and usage examples.
   a keyboard hook; see [taking a key from Windows](wakukeys.md#taking-a-key-from-windows-) for
   what that gives up.
 - `IpcHandler`: declare a `target`, `enabled` and QML functions callable with `wakuc call`.
+- `LeaderKey` (`import waku.services`): a leader key after Leader Key for macOS. One key opens an
+  overlay the shell draws; each key in it runs an entry or opens a group. The tree is
+  `leader.json` in the config home, in Leader Key's JSON (`group`, `application`, `folder`;
+  `url`, `command` and `waku` are read but not run yet); it reloads on save, and a bad file keeps
+  the previous tree. Properties: `active`, `items` (`key`, `label`, `type`, `isGroup`, `count`,
+  `value`, `appId` for `image://appicon/<appId>`), `path` (breadcrumbs), `screenName` (the
+  monitor of the window you came from), `configPath`, `error`, `issues`. Calls: `toggle()` or
+  `open()` from a `GlobalShortcut`, then in the overlay's `Keys.onPressed`:
+  `press(event.text, event.key, event.nativeScanCode, event.modifiers)`; `back()` for Backspace
+  (up a group, closes at the root), `cancel()` for Escape (closes and gives the focus back),
+  `dismiss()` when the overlay loses the focus. Signals: `rejected(text)`, `ran(label)`,
+  `failed(label, reason)`. An application is raised when it already has a window, else started:
+  a Start menu name or id, a path to an `.exe`, or any name the shell can start (`wt`). A sample
+  is `examples/config/leader.json`.
 - `PanelWindow`, `FloatingWindow`, `Region` and `Variants`: lower-level window, input and
   multi-screen building blocks.
 

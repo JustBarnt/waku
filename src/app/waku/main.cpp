@@ -15,6 +15,7 @@
 #include <string>
 
 #include "app/waku/font_engine.h"
+#include "app/waku/leader_glue.h"
 #include "app/waku/quickshell_glue.h"
 #include "control/control.h"
 #include "features/tiling/qml/tiling_service.h"
@@ -263,6 +264,8 @@ int main(int argc, char* argv[]) {
   };
   options.safe = parser.isSet(safeOpt);
   options.hooks = waku::host::ShellHost::NativeHooks::win32();
+  // Before the first load builds any singleton: LeaderKey reads these when an engine creates it.
+  waku::app::connectLeaderKey(configHome);
   waku::host::ShellHost host(&engine, std::move(options));
   waku::app::connectQuickshell(&engine, &host, configHome);
   waku::host::traceStep("host built");
