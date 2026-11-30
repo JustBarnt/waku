@@ -137,6 +137,22 @@ TEST(LeaderKeyService, AnUnknownKeyIsRejectedAndTheOverlayStays) {
   EXPECT_EQ(rejected.at(0).at(0).toString(), QStringLiteral("q"));
 }
 
+// Seen live: Shift pressed on its way to a capital arrived as a key with no text and was rejected.
+TEST(LeaderKeyService, AModifierAloneIsNeitherAKeyNorARejection) {
+  Rig rig;
+  QSignalSpy rejected(rig.service.get(), &LeaderKeyService::rejected);
+  rig.service->open();
+  for (int key : {int(Qt::Key_Shift), int(Qt::Key_Control), int(Qt::Key_Alt), int(Qt::Key_Meta),
+                  int(Qt::Key_AltGr), int(Qt::Key_CapsLock)}) {
+    rig.service->press(QString(), key, 0x2A, 0);
+  }
+  EXPECT_EQ(rejected.count(), 0);
+  EXPECT_TRUE(rig.service->active());
+  // A real unknown key still is.
+  rig.service->press(QStringLiteral("E"), Qt::Key_E, 0x12, Qt::ShiftModifier);
+  EXPECT_EQ(rejected.count(), 1);
+}
+
 TEST(LeaderKeyService, BackCancelAndDismiss) {
   Rig rig;
   rig.service->open();

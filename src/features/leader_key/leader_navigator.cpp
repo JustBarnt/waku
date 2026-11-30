@@ -68,6 +68,22 @@ bool Navigator::back() {
   return true;
 }
 
+bool isModifierQtKey(int qtKey) {
+  switch (qtKey) {
+    case Qt::Key_Shift:
+    case Qt::Key_Control:
+    case Qt::Key_Alt:
+    case Qt::Key_AltGr:
+    case Qt::Key_Meta:
+    case Qt::Key_Super_L:
+    case Qt::Key_Super_R:
+    case Qt::Key_CapsLock:
+      return true;
+    default:
+      return false;
+  }
+}
+
 QString keyNameForQtKey(int qtKey) {
   if (qtKey >= Qt::Key_F1 && qtKey <= Qt::Key_F24) {
     return QStringLiteral("f%1").arg(qtKey - Qt::Key_F1 + 1);

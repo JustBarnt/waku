@@ -57,4 +57,8 @@ class Navigator {
 // "pageup"), as kernel::virtualKeyForName knows them; "" for any other key.
 QString keyNameForQtKey(int qtKey);
 
+// Shift, Ctrl, Alt, AltGr, Win (Meta, Super) and Caps Lock: pressed on their own they are part of
+// the next key, not a key of the tree.
+bool isModifierQtKey(int qtKey);
+
 }  // namespace waku::leader_key

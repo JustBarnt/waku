@@ -215,6 +215,8 @@ void LeaderKeyService::close(bool restoreFocus) {
 void LeaderKeyService::press(const QString& text, int key, unsigned scanCode, int modifiers) {
   guarded("press", [&] {
     if (!active_) return;
+    // Shift on its way to a capital is not a key of the tree: no rejection, no shake.
+    if (text.isEmpty() && isModifierQtKey(key)) return;
     QStringList fallbacks;
     if (const QString name = keyNameForQtKey(key); !name.isEmpty()) fallbacks << name;
     if (scanCode != 0 && deps_.system) {
