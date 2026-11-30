@@ -140,6 +140,17 @@ TEST(TaskbarModel, ShowsTheOpenWindowsInArrivalOrder) {
   EXPECT_EQ(f.title(2), QStringLiteral("Third"));
 }
 
+TEST(TaskbarModel, ReportsTheForegroundWindowAtStartup) {
+  Fixture f;
+  f.system->add(kFirst);
+  f.system->add(kSecond);
+  f.system->foreground = kSecond;
+  f.start();
+  ASSERT_EQ(f.rows(), 2);
+  EXPECT_FALSE(f.at(0, TaskbarModel::ActiveRole).toBool());
+  EXPECT_TRUE(f.at(1, TaskbarModel::ActiveRole).toBool());
+}
+
 TEST(TaskbarModel, ProgressTracksBusyValuesAndBlockingStatesWithoutLosingItOnRedraw) {
   Fixture f;
   f.system->add(kFirst);
@@ -160,6 +171,19 @@ TEST(TaskbarModel, ProgressTracksBusyValuesAndBlockingStatesWithoutLosingItOnRed
   f.sendState(kFirst, 0);
   EXPECT_EQ(f.at(0, TaskbarModel::ProgressStateRole).toString(), QStringLiteral("none"));
   EXPECT_DOUBLE_EQ(f.at(0, TaskbarModel::ProgressRole).toDouble(), 0);
+}
+
+TEST(TaskbarModel, ProgressOnlyNotifiesProgressRoles) {
+  Fixture f;
+  f.system->add(kFirst);
+  f.start();
+  QSignalSpy changed(&f.model, &QAbstractItemModel::dataChanged);
+
+  f.sendValue(kFirst, 0.5);
+  ASSERT_EQ(f.rows(), 1);
+  ASSERT_EQ(changed.count(), 1);
+  EXPECT_EQ(qvariant_cast<QList<int>>(changed.takeFirst().at(2)),
+            (QList<int>{TaskbarModel::ProgressStateRole, TaskbarModel::ProgressRole}));
 }
 
 TEST(TaskbarModel, ProgressRejectsInvalidUpdatesAndClearsWhenAWindowHandleIsReused) {

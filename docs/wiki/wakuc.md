@@ -24,8 +24,9 @@ wakuc --config-home 'C:\Users\Example\my shell' status
 wakuc --config-home 'C:\Users\Example\my shell' surface toggle launcher
 ```
 
-Different config homes can have separate running instances. `--help` or `-h` prints command-line
-help.
+Different config homes can have separate running instances. `wakuc reload` without
+`--config-home` reloads all running instances, even when `WAKU_CONFIG_HOME` is set. Pass
+`--config-home` to reload only one. `--help` or `-h` prints command-line help.
 
 ## Bar commands
 
@@ -63,8 +64,10 @@ wakuc startup disable
 for `wakukeys` when `keys.conf` exists in the explicitly selected config home or, if none is
 specified, in `%USERPROFILE%\.config\waku`, and `wakukeys.exe` is on PATH. The keys-file check
 does not use `WAKU_CONFIG_HOME`; pass `--config-home` when your keys file is elsewhere.
-`waku.exe` must be on your user PATH. Run `enable` again to replace the tasks. `status` shows their
-state and executable paths; `disable` removes them.
+`waku.exe` must be on your user PATH. The tasks use the full paths found on PATH; MSIX installs use
+the stable WindowsApps execution aliases. Run `enable` again to replace existing tasks, including
+those registered by older versions with bare executable names. `status` shows their state and
+executable paths; `disable` removes them.
 
 For `enable`, use `--config-home` to pass a config home to waku. `--no-app-bar` prevents panels
 from reserving screen space, and `--keep-taskbar` leaves the Windows taskbar alone. Pass other
@@ -174,7 +177,9 @@ The tiler is enabled by default on a live desktop. A shell can turn it off, or w
 
 On load or shell reload, the tiler restores and tiles eligible maximized windows without taking
 focus. Windows on another virtual desktop wait until that desktop is shown. Minimized windows and
-explicit ignore or float rules stay untouched. Maximizing a window afterward keeps it out of the
+explicit ignore or float rules stay untouched. A window that opens already maximized (Windows
+Settings does when you last maximized it) is restored and tiled the same way. Maximizing a window
+afterward keeps it out of the
 layout until it is restored; `tile retile` does not undo that choice.
 
 Some applications put back the size and position they saved when they last closed, right after
@@ -194,6 +199,11 @@ to reveal it temporarily. Restore the window, or focus it and run `wakuc tile to
 the sample bindings), to restore it into tiling and bring the bar back. With `--no-tiling` or
 `Tiling.enabled = false`, maximizing does not hide the bar. The explicit `tile float` command
 leaves a maximized window floating.
+
+To keep the bar and its reserved work area on maximize while tiling stays active, set
+`ShellRoot.maximizedAutoHideEnabled: false` in `shell.qml`. To exclude only selected apps,
+set `ShellRoot.maximizedAutoHideExcludedApps: ["msedge.exe", "code.exe"]`. Filenames match
+case-insensitively. Both settings affect maximized windows only; see [QML reference](QML-reference).
 
 Native fullscreen, such as Edge's `F11`, also stays outside the layout and hides the bar. The bar
 keeps its work-area reservation while fullscreen is active, avoiding a desktop resize when you
@@ -301,13 +311,14 @@ booleans, real numbers and colors. The result is printed on one line; void or nu
 
 - `0`: success.
 - `1`: the bar returned an error, or a local config or startup operation failed.
-- `2`: no bar is running for the selected config home.
+- `2`: no bar is running for the selected config home, or a bar stopped before a broadcast reload.
 - `3`: invalid usage or a communication failure, including no answer.
 
-Errors go to standard error. If a command cannot find the bar, check that waku is running and
-that `wakuc` uses the same config home. Shell-specific shortcuts, surfaces and IPC handlers exist
-only when the running shell defines them. Wallpaper, desktop and tiling commands can report that
-their service or requested operation is unavailable.
+Errors go to standard error. A broadcast reload attempts every discovered bar even if one fails,
+and returns the highest exit code encountered. If another command cannot find the bar, check that
+waku is running and that `wakuc` uses the same config home. Shell-specific shortcuts, surfaces and
+IPC handlers exist only when the running shell defines them. Wallpaper, desktop and tiling commands
+can report that their service or requested operation is unavailable.
 
 ## Related documentation
 

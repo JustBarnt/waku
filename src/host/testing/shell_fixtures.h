@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QHash>
 #include <QPointer>
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -113,7 +114,9 @@ struct Native {
   std::vector<quintptr> raised;
   bool fullscreenHook = false;
   QSet<quintptr> fullscreenPanels;
+  QHash<quintptr, QString> fullscreenApps;
   QSet<quintptr> maximizedPanels;
+  QHash<quintptr, QString> maximizedApps;
   std::vector<std::pair<quintptr, bool>> noActivate;
   std::vector<quintptr> foregrounded;
   // True: the working set hook exists and counts its calls in `trims`.
@@ -151,9 +154,15 @@ struct Native {
     hooks.raiseTopmost = [this](quintptr hwnd) { raised.push_back(hwnd); };
     if (fullscreenHook) {
       hooks.screenOccupancyOnMonitor = [this](quintptr hwnd) {
-        if (fullscreenPanels.contains(hwnd)) return ScreenOccupancy::Fullscreen;
-        if (maximizedPanels.contains(hwnd)) return ScreenOccupancy::Maximized;
-        return ScreenOccupancy::None;
+        if (fullscreenPanels.contains(hwnd)) {
+          return ShellHost::ScreenOccupancyInfo{ScreenOccupancy::Fullscreen,
+                                                fullscreenApps.value(hwnd)};
+        }
+        if (maximizedPanels.contains(hwnd)) {
+          return ShellHost::ScreenOccupancyInfo{ScreenOccupancy::Maximized,
+                                                maximizedApps.value(hwnd)};
+        }
+        return ShellHost::ScreenOccupancyInfo{};
       };
     }
     hooks.setNoActivate = [this](quintptr hwnd, bool value) {

@@ -42,13 +42,42 @@ See [Customization](Customization) for runnable examples and
 Windows and Quickshell differences.
 
 Docked panels on the Top or Overlay layer auto-hide while a fullscreen application uses their
-monitor on the current desktop. The bar keeps its work-area reservation while native fullscreen
-is active, so leaving fullscreen does not resize the desktop again. Maximized windows also hide
-docked panels and release their work area when waku's tiler is active; with the tiler disabled,
-maximizing does not affect the panel. Move the pointer to the panel's screen edge to reveal it;
-it hides again when the pointer leaves the bar and its popup. The revealed bar overlays the window
-without changing the work area. This also applies to ported `PanelWindow` shells; no theme changes
-are needed.
+monitor on the current desktop. A maximized window without a title bar that covers the monitor
+counts as fullscreen. The bar keeps its work-area reservation while fullscreen is active, so
+leaving fullscreen does not resize the desktop again. Other maximized windows also hide docked
+panels and release their work area when waku's tiler is active; with the tiler disabled,
+maximizing does not affect the panel. Set `ShellRoot.maximizedAutoHideEnabled: false` to keep
+docked panels visible and their work area reserved on maximize without disabling the tiler.
+It defaults to true. To exclude only specific apps, set `ShellRoot.maximizedAutoHideExcludedApps`
+to executable filenames including `.exe`. The list defaults to empty and matches exact filenames
+case-insensitively; it does not accept paths or wildcards. If waku cannot read a window's executable
+name, no exclusion applies. Neither setting changes fullscreen or borderless-fullscreen behavior
+or `PanelWindow.screenFullscreen`. For example:
+
+```qml
+ShellRoot {
+    maximizedAutoHideExcludedApps: ["msedge.exe", "code.exe"]
+    // Or disable maximized auto-hide for every app:
+    // maximizedAutoHideEnabled: false
+    // ...
+}
+```
+
+By default, panels stay hidden for fullscreen, keeping
+the fullscreen application above them. Set `ShellRoot.fullscreenRevealApps` to executable filenames
+including `.exe` to allow edge reveal for those apps, for example:
+
+```qml
+ShellRoot {
+    fullscreenRevealApps: ["thefinals.exe"]
+    // ...
+}
+```
+
+While a maximized window is auto-hiding panels, move the pointer to the panel's screen edge to
+reveal it; it hides again when the pointer leaves the bar and its popup. The revealed bar overlays
+the window without changing the work area. This also applies to ported `PanelWindow` shells; no
+theme changes are needed.
 
 For shells that draw a bar inside a full-screen overlay, `PanelWindow.screenFullscreen` is a
 read-only waku extension. It reports a fullscreen or maximized application on that window's

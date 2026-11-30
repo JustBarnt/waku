@@ -99,7 +99,8 @@ enum class FloatOutcome { NoWindow, Floated, Tiled, Unchanged, Ineligible };
 //  - a desktop switch has no event: the first Uncloaked or Foreground after it finds a different
 //    current desktop and retiles that desktop
 //  - retiles are coalesced: any number of requests in one turn place the windows once
-// Startup restores eligible maximized windows before tiling them; later maximization is respected.
+// Startup restores eligible maximized windows before tiling them, and so does the first look at a
+// window that opens maximized; later maximization by the user is respected.
 // It never activates a window, never places a cloaked, minimized, maximized or fullscreen one, and
 // reads the rectangle back after a placement: a window that clamps (minimum size) keeps its slot
 // and leaves a gap. The exception is a window a `settle` rule names, right after it opens: an
@@ -295,7 +296,9 @@ class TilingEngine {
   enum class Ignored { Lasting, Untitled, Transient };
   std::map<WindowId, Ignored> ignored_;
   std::set<WindowId> pending_;  // an evaluation is scheduled
-  // Maximized at startup or explicitly requested back into tiling. Cloaked windows wait.
+  std::set<WindowId> opening_;  // shown for the first time; its first look may restore it
+  // Maximized at startup, maximized when it opened, or explicitly requested back into tiling.
+  // Cloaked windows wait.
   std::set<WindowId> restoreBeforeTile_;
   std::set<WindowId> moving_;         // the user drags or resizes it
   std::map<WindowId, QRect> placed_;  // the visible bounds the window had when we last looked
