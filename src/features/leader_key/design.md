@@ -6,7 +6,8 @@ or opens a nested group (leader, `o`, `s`: open Slack). The engine lives in waku
 the key tree, the navigation state and running the actions, all tested. The overlay is drawn by
 the QML shell.
 
-Status: design only, nothing built.
+Status: built (Order of work steps 1 to 5 in waku; step 6, the overlay, in the shell). The
+"Later" types (`url`, `command`, `waku`) and the open points below are not built.
 
 ## What it gives QML
 
