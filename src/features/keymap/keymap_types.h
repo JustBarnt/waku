@@ -24,7 +24,8 @@ struct AppRule {
 // One binding. A plain binding has `command`; a block has `rules`.
 struct Binding {
   kernel::HotkeyCombo combo;
-  QString keys;  // as written, for messages
+  bool takeOver = false;  // `!` before the keys: take the combination from Windows if it owns it
+  QString keys;           // as written, for messages
   int line = 0;
   QString command;
   std::vector<AppRule> rules;
@@ -35,6 +36,7 @@ struct Keymap {
   std::vector<Binding> bindings;
   QStringList blacklist;  // executable names; bindings are ignored while one is in front
   std::optional<kernel::HotkeyCombo> pause;
+  bool pauseTakeOver = false;
   QString pauseKeys;
   int pauseLine = 0;
   QString pauseHook;  // a shell command run when the pause toggles

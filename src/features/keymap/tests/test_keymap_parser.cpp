@@ -2,7 +2,6 @@
 
 #include <QFile>
 
-#include "features/keymap/key_names.h"
 #include "features/keymap/keymap_parser.h"
 #include "features/keymap/testing/whkdrc_sample.h"
 
@@ -37,6 +36,29 @@ TEST(KeymapParserSample, EveryBindingOfTheRealWhkdrcLoads) {
   EXPECT_EQ(result.keymap.bindings.size(), 53u);
   EXPECT_EQ(result.keymap.shell, Shell::Powershell);
   EXPECT_TRUE(result.keymap.blacklist.isEmpty());
+}
+
+TEST(KeymapParserSample, ABangBeforeTheKeysAsksForATakeover) {
+  const KeymapParseResult result =
+      parseKeymap(QStringLiteral("!win + space : start \"\" wt\nwin + y : x\n.pause !win + p\n"
+                                 "!win + e [\n  Default : y\n]\n"));
+  EXPECT_TRUE(result.issues.empty()) << allIssues(result).toStdString();
+  const Binding* space = findBinding(result, kWin, 0x20);
+  ASSERT_NE(space, nullptr);
+  EXPECT_TRUE(space->takeOver);
+  EXPECT_EQ(space->command, QStringLiteral("start \"\" wt"));
+  const Binding* y = findBinding(result, kWin, 'Y');
+  ASSERT_NE(y, nullptr);
+  EXPECT_FALSE(y->takeOver);
+  const Binding* block = findBinding(result, kWin, 'E');
+  ASSERT_NE(block, nullptr);
+  EXPECT_TRUE(block->takeOver);
+  EXPECT_TRUE(result.keymap.pauseTakeOver);
+  // `!win + space` and `win + space` are one key: the second line is a duplicate.
+  const KeymapParseResult twice =
+      parseKeymap(QStringLiteral("!win + space : a\nwin + space : b\n"));
+  EXPECT_EQ(twice.keymap.bindings.size(), 1u);
+  EXPECT_EQ(twice.issues.size(), 1u);
 }
 
 TEST(KeymapParserSample, KeysAndCommandsAreRight) {
@@ -274,44 +296,6 @@ TEST(KeymapParserBlocks, UnclosedBlockIsDropped) {
   EXPECT_TRUE(result.keymap.bindings.empty());
   ASSERT_EQ(result.issues.size(), 1u);
   EXPECT_EQ(result.issues[0].line, 1);
-}
-
-TEST(KeymapParserKeys, NamesOfTheKeyTable) {
-  const struct {
-    const char* name;
-    unsigned vk;
-  } cases[] = {
-      {"a", 'A'},          {"Z", 'Z'},          {"0", '0'},           {"9", '9'},
-      {"f1", 0x70},        {"F24", 0x87},       {"left", 0x25},       {"up", 0x26},
-      {"right", 0x27},     {"down", 0x28},      {"tab", 0x09},        {"space", 0x20},
-      {"return", 0x0D},    {"enter", 0x0D},     {"escape", 0x1B},     {"home", 0x24},
-      {"end", 0x23},       {"pageup", 0x21},    {"prior", 0x21},      {"pagedown", 0x22},
-      {"next", 0x22},      {"insert", 0x2D},    {"delete", 0x2E},     {"numpad0", 0x60},
-      {"numpad9", 0x69},   {"multiply", 0x6A},  {"oem_1", 0xBA},      {"oem_plus", 0xBB},
-      {"oem_comma", 0xBC}, {"oem_minus", 0xBD}, {"oem_period", 0xBE}, {"oem_2", 0xBF},
-      {"oem_3", 0xC0},     {"oem_4", 0xDB},     {"oem_5", 0xDC},      {"oem_6", 0xDD},
-      {"oem_7", 0xDE},     {"oem_8", 0xDF},     {"volume_up", 0xAF},  {"media_play_pause", 0xB3}};
-  for (const auto& entry : cases) {
-    const std::optional<unsigned> key = virtualKeyForName(QString::fromLatin1(entry.name));
-    ASSERT_TRUE(key.has_value()) << entry.name;
-    EXPECT_EQ(*key, entry.vk) << entry.name;
-  }
-}
-
-TEST(KeymapParserKeys, UnknownNamesAndModifiersAreNotKeys) {
-  EXPECT_FALSE(virtualKeyForName(QStringLiteral("banana")).has_value());
-  EXPECT_FALSE(virtualKeyForName(QStringLiteral("f25")).has_value());
-  EXPECT_FALSE(virtualKeyForName(QStringLiteral("alt")).has_value());
-  EXPECT_FALSE(virtualKeyForName(QString()).has_value());
-  EXPECT_FALSE(virtualKeyForName(QStringLiteral("!")).has_value());
-}
-
-TEST(KeymapParserKeys, ModifierAliases) {
-  EXPECT_EQ(modifierForName(QStringLiteral("LAlt")), 1u);
-  EXPECT_EQ(modifierForName(QStringLiteral("control")), 2u);
-  EXPECT_EQ(modifierForName(QStringLiteral("rshift")), 4u);
-  EXPECT_EQ(modifierForName(QStringLiteral("win")), 8u);
-  EXPECT_FALSE(modifierForName(QStringLiteral("a")).has_value());
 }
 
 TEST(KeymapParserComments, StripComment) {

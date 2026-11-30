@@ -1,9 +1,9 @@
-#include "features/keymap/key_names.h"
+#include "kernel/qt/key_names.h"
 
 #include <QHash>
 #include <QStringList>
 
-namespace waku::keymap {
+namespace waku::kernel {
 namespace {
 
 const QHash<QString, unsigned>& namedKeys() {
@@ -101,6 +101,23 @@ const QHash<QString, unsigned>& namedKeys() {
   return keys;
 }
 
+const QHash<QString, unsigned>& namedModifiers() {
+  static const QHash<QString, unsigned> modifiers = {
+      {QStringLiteral("alt"), 1u},      {QStringLiteral("lalt"), 1u},
+      {QStringLiteral("ralt"), 1u},     {QStringLiteral("menu"), 1u},
+      {QStringLiteral("lmenu"), 1u},    {QStringLiteral("rmenu"), 1u},
+      {QStringLiteral("ctrl"), 2u},     {QStringLiteral("control"), 2u},
+      {QStringLiteral("lctrl"), 2u},    {QStringLiteral("rctrl"), 2u},
+      {QStringLiteral("lcontrol"), 2u}, {QStringLiteral("rcontrol"), 2u},
+      {QStringLiteral("shift"), 4u},    {QStringLiteral("lshift"), 4u},
+      {QStringLiteral("rshift"), 4u},   {QStringLiteral("win"), 8u},
+      {QStringLiteral("lwin"), 8u},     {QStringLiteral("rwin"), 8u},
+      {QStringLiteral("windows"), 8u},  {QStringLiteral("super"), 8u},
+      {QStringLiteral("meta"), 8u},
+  };
+  return modifiers;
+}
+
 }  // namespace
 
 std::optional<unsigned> virtualKeyForName(const QString& name) {
@@ -119,33 +136,21 @@ std::optional<unsigned> virtualKeyForName(const QString& name) {
 }
 
 std::optional<unsigned> modifierForName(const QString& name) {
-  const QString lower = name.trimmed().toLower();
-  if (lower == QLatin1String("alt") || lower == QLatin1String("lalt") ||
-      lower == QLatin1String("ralt") || lower == QLatin1String("menu") ||
-      lower == QLatin1String("lmenu") || lower == QLatin1String("rmenu")) {
-    return 1u;  // MOD_ALT
-  }
-  if (lower == QLatin1String("ctrl") || lower == QLatin1String("control") ||
-      lower == QLatin1String("lctrl") || lower == QLatin1String("rctrl") ||
-      lower == QLatin1String("lcontrol") || lower == QLatin1String("rcontrol")) {
-    return 2u;  // MOD_CONTROL
-  }
-  if (lower == QLatin1String("shift") || lower == QLatin1String("lshift") ||
-      lower == QLatin1String("rshift")) {
-    return 4u;  // MOD_SHIFT
-  }
-  if (lower == QLatin1String("win") || lower == QLatin1String("lwin") ||
-      lower == QLatin1String("rwin")) {
-    return 8u;  // MOD_WIN
-  }
-  return std::nullopt;
+  const auto found = namedModifiers().constFind(name.trimmed().toLower());
+  if (found == namedModifiers().constEnd()) return std::nullopt;
+  return found.value();
 }
 
-ComboParse parseCombo(const QString& text) {
-  ComboParse result;
-  kernel::HotkeyCombo combo;
+HotkeyParse parseHotkeyCombo(const QString& text) {
+  HotkeyParse result;
+  HotkeyCombo combo;
   bool haveKey = false;
-  const QStringList parts = text.split(QLatin1Char('+'));
+  QString keys = text.trimmed();
+  if (keys.startsWith(QLatin1Char('!'))) {
+    result.takeOver = true;
+    keys.remove(0, 1);
+  }
+  const QStringList parts = keys.split(QLatin1Char('+'));
   for (const QString& raw : parts) {
     const QString part = raw.trimmed();
     if (part.isEmpty()) {
@@ -177,4 +182,4 @@ ComboParse parseCombo(const QString& text) {
   return result;
 }
 
-}  // namespace waku::keymap
+}  // namespace waku::kernel

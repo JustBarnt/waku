@@ -4,7 +4,7 @@
 #include <QDir>
 
 #include "control/control.h"
-#include "features/keymap/window_match.h"
+#include "kernel/qt/process_names.h"
 
 namespace waku::keymap {
 namespace {
@@ -86,6 +86,17 @@ ActionParse parseAction(const QString& command) {
     if (!takeWord(args, &target, &launch) || target.isEmpty() || launch.isEmpty()) {
       return fail(QStringLiteral("%1 needs an executable or title and a command").arg(prefixed));
     }
+    // A command written as one quoted string ("start msedge") is that string, as the wakuc quoting
+    // reads it: without the outer quotes, a doubled quote inside as a quote. Kept as is, the shell
+    // got `"start msedge"` as the name of one program and failed without a word. A command that
+    // only starts with a quote ("C:\Program Files\app.exe" -x) stays as written.
+    if (launch.startsWith(QLatin1Char('"'))) {
+      QString word;
+      QString rest;
+      if (takeWord(launch, &word, &rest) && rest.isEmpty() && !word.trimmed().isEmpty()) {
+        launch = word;
+      }
+    }
     Action action;
     action.kind = Action::Kind::ActivateOrLaunch;
     action.target = target;
@@ -156,7 +167,7 @@ QString commandForForeground(const Binding& binding, const QStringList& blacklis
   };
   if (!foregroundProcess.isEmpty()) {
     for (const QString& listed : blacklist) {
-      if (processNamesMatch(listed, foregroundProcess)) {
+      if (kernel::processNamesMatch(listed, foregroundProcess)) {
         return skip(QStringLiteral("%1 is on the blacklist").arg(foregroundProcess));
       }
     }
@@ -166,7 +177,8 @@ QString commandForForeground(const Binding& binding, const QStringList& blacklis
   for (const AppRule& rule : binding.rules) {
     if (rule.isDefault) {
       fallback = &rule;
-    } else if (!foregroundProcess.isEmpty() && processNamesMatch(rule.process, foregroundProcess)) {
+    } else if (!foregroundProcess.isEmpty() &&
+               kernel::processNamesMatch(rule.process, foregroundProcess)) {
       if (rule.ignore) return skip(QStringLiteral("%1 is set to Ignore").arg(rule.process));
       return rule.command;
     }

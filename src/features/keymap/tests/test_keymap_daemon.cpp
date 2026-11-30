@@ -1,12 +1,9 @@
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
-#include <QEventLoop>
 #include <QFile>
 #include <QTemporaryDir>
-#include <QTimer>
 
-#include "features/keymap/config_watcher.h"
 #include "features/keymap/keymap_daemon.h"
 #include "features/keymap/testing/keymap_fakes.h"
 #include "features/keymap/testing/whkdrc_sample.h"
@@ -98,6 +95,21 @@ TEST(KeymapDaemon, ACombinationAnotherProgramOwnsIsReportedOnce) {
   EXPECT_EQ(rig.logged(QStringLiteral("taken by another program")), 1);
   EXPECT_TRUE(rig.press(kAlt, 'B'));
   EXPECT_FALSE(rig.press(kAlt, 'A'));
+}
+
+// `!win + space`: Windows owns the combination, so the keyboard hook takes it (here a fake hook).
+TEST(KeymapDaemon, ABangBindingTakesAWindowsCombinationWithTheHook) {
+  constexpr unsigned kWin = 8;
+  Rig rig;
+  rig.hotkeys.backend->taken.insert(HotkeyCombo{kWin, 0x20});
+  const KeymapDaemon::LoadResult result =
+      rig.daemon.load(QStringLiteral(".shell cmd\n!win + space : start \"\" wt\n"));
+  EXPECT_EQ(result.bindings, 1);
+  EXPECT_EQ(result.conflicts, 0);
+  EXPECT_TRUE(rig.hotkeys.backend->registered.empty());
+  EXPECT_TRUE(rig.hotkeys.hook->press(HotkeyCombo{kWin, 0x20}));
+  ASSERT_EQ(rig.launcher.launched.size(), 1u);
+  EXPECT_EQ(rig.launcher.launched[0].nativeArgs, QStringLiteral("/c \"start \"\" wt\""));
 }
 
 TEST(KeymapDaemon, ABadReloadKeepsThePreviousBindings) {
@@ -254,31 +266,4 @@ TEST(KeymapDaemon, LoadFileAndReloadIfChanged) {
   EXPECT_EQ(rig.daemon.boundCount(), 2);
   EXPECT_FALSE(rig.daemon.loadFile(dir.filePath(QStringLiteral("missing.conf"))).applied);
   EXPECT_EQ(rig.daemon.boundCount(), 2);
-}
-
-TEST(KeymapConfigWatcher, ACallbackFollowsAChangeOfTheFile) {
-  QTemporaryDir dir;
-  ASSERT_TRUE(dir.isValid());
-  const QString path = dir.filePath(QStringLiteral("keys.conf"));
-  {
-    QFile file(path);
-    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
-    file.write("alt + a : one\n");
-  }
-  int calls = 0;
-  QEventLoop loop;
-  ConfigWatcher watcher(
-      path,
-      [&] {
-        ++calls;
-        loop.quit();
-      },
-      50);
-  QTimer::singleShot(100, &loop, [&path] {
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Append)) file.write("alt + b : two\n");
-  });
-  QTimer::singleShot(5000, &loop, &QEventLoop::quit);
-  loop.exec();
-  EXPECT_GE(calls, 1);
 }

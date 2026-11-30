@@ -77,13 +77,35 @@ load stops the daemon.
 Each binding is one line: modifiers and one key, then a colon and an action. Modifiers are `alt`,
 `ctrl` (or `control`), `shift` and `win`. They are case-insensitive; left and right variants count
 as the same modifier. Key names include letters, digits, `f1` through `f24`, `left`, `right`,
-`up`, `down`, `space`, `return`, `escape`, `tab`, `oem_1` through `oem_8` and media keys.
+`up`, `down`, `space`, `return`, `escape`, `tab`, `oem_1` through `oem_8` and media keys. The same
+combinations work in `GlobalShortcut.keys` in QML.
 
 ```text
 # Comments start with #
 alt + shift + left : wakuc tile move left
-win + space : waku:shortcut launcher
+win + y : waku:shortcut launcher
 ```
+
+### Taking a key from Windows (`!`)
+
+Windows keeps some combinations for itself, such as `win + space` (switch the input language) and
+`win + e` (File Explorer). Bound plainly, they are reported as taken and stay unbound. Put `!`
+before the keys to take such a combination with a low-level keyboard hook instead:
+
+```text
+!win + space : waku:shortcut launcher
+```
+
+**Taking a `win` key overrides Windows' own shortcut for as long as waku runs: with the line above,
+`win + space` no longer switches the input language. Only do it if you understand what you give
+up.** waku does not pass the key on to Windows.
+
+- A combination that is free registers normally, `!` or not; the hook is installed only when a `!`
+  combination is actually owned by Windows.
+- `win + l` and `ctrl + alt + del` cannot be taken.
+- A taken key does not fire while an elevated window (an administrator terminal, Task Manager) is
+  in front.
+- `!` works the same in `GlobalShortcut.keys` (`keys: "!win+space"`).
 
 A comment can also follow a command when `#` follows a space and is outside quotes. The first
 binding wins when a key is duplicated. A registered hotkey is consumed even when a per-app rule
@@ -139,6 +161,14 @@ substring. Use double quotes around a target with spaces:
 
 ```text
 win + t : waku:activate-or-launch "Windows Terminal" start "" wt
+```
+
+The command may be written in quotes too; then it is the text inside them (a doubled `""` inside
+is a quote). These two lines do the same:
+
+```text
+alt + b : waku:activate-or-launch msedge start msedge
+alt + b : waku:activate-or-launch msedge "start msedge"
 ```
 
 `waku:` action names are case-insensitive. Use double quotes to group arguments and double an

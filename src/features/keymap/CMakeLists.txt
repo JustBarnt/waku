@@ -3,10 +3,6 @@
 # waku.exe or wakuc.exe.
 waku_feature(NAME keymap
   SOURCES
-    config_watcher.cpp
-    config_watcher.h
-    key_names.cpp
-    key_names.h
     keymap_action.cpp
     keymap_action.h
     keymap_daemon.cpp

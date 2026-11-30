@@ -14,9 +14,9 @@
 #include <memory>
 
 #include "control/control.h"
-#include "features/keymap/config_watcher.h"
 #include "features/keymap/keymap_daemon.h"
 #include "features/keymap/keymap_system.h"
+#include "kernel/qt/config_watcher.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -184,7 +184,7 @@ int runDaemon(const KeysArgs& args, const QString& configFile) {
     return kError;
   }
   // load() logs the outcome of a reload.
-  waku::keymap::ConfigWatcher watcher(configFile, [&daemon] { daemon->reloadFile(true); });
+  waku::kernel::ConfigWatcher watcher(configFile, [&daemon] { daemon->reloadFile(true); });
 
   const int code = QCoreApplication::exec();
   daemon.reset();

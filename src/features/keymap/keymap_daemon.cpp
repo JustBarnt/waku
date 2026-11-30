@@ -104,7 +104,7 @@ KeymapDaemon::LoadResult KeymapDaemon::load(const QString& text) {
   for (int i = 0; i < static_cast<int>(keymap_.bindings.size()); ++i) {
     const Binding& binding = keymap_.bindings[static_cast<size_t>(i)];
     const kernel::Hotkeys::Handle handle =
-        kernel::Hotkeys::instance().add(binding.combo, [this, i] { trigger(i); });
+        kernel::Hotkeys::instance().add(binding.combo, [this, i] { trigger(i); }, binding.takeOver);
     if (handle == 0) {
       taken(binding.keys, binding.line, binding.combo);
     } else {
@@ -113,8 +113,8 @@ KeymapDaemon::LoadResult KeymapDaemon::load(const QString& text) {
     }
   }
   if (keymap_.pause) {
-    const kernel::Hotkeys::Handle handle =
-        kernel::Hotkeys::instance().add(*keymap_.pause, [this] { togglePause(); });
+    const kernel::Hotkeys::Handle handle = kernel::Hotkeys::instance().add(
+        *keymap_.pause, [this] { togglePause(); }, keymap_.pauseTakeOver);
     if (handle == 0) {
       taken(keymap_.pauseKeys, keymap_.pauseLine, *keymap_.pause);
     } else {

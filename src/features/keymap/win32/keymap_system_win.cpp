@@ -7,87 +7,38 @@
 #include "features/keymap/keymap_action.h"
 #include "features/keymap/keymap_system.h"
 #include "features/keymap/window_match.h"
+#include "kernel/qt/process_names.h"
 #include "kernel/win32/shell_launch.h"
-#include "kernel/win32/window_focus.h"
+#include "kernel/win32/window_activation.h"
 
 namespace waku::keymap {
 namespace {
 
-// The executable file name of the process that owns `hwnd` ("firefox.exe"); "" when the process
-// cannot be opened (an elevated one). OpenProcess and QueryFullProcessImageNameW are documented.
-QString processNameOfWindow(HWND hwnd) {
-  DWORD pid = 0;
-  GetWindowThreadProcessId(hwnd, &pid);
-  if (pid == 0) return QString();
-  HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-  if (!process) return QString();
-  wchar_t buffer[MAX_PATH * 2];
-  DWORD size = static_cast<DWORD>(std::size(buffer));
-  const bool ok = QueryFullProcessImageNameW(process, 0, buffer, &size) != 0;
-  CloseHandle(process);
-  if (!ok) return QString();
-  const QString path = QString::fromWCharArray(buffer, static_cast<qsizetype>(size));
-  return path.mid(path.lastIndexOf(QLatin1Char('\\')) + 1);
-}
-
-QString titleOfWindow(HWND hwnd) {
-  wchar_t buffer[512];
-  const int length = GetWindowTextW(hwnd, buffer, static_cast<int>(std::size(buffer)));
-  return length > 0 ? QString::fromWCharArray(buffer, length) : QString();
-}
-
-struct Candidate {
-  HWND hwnd = nullptr;
-  QString process;
-  QString title;
-};
-
-// The windows a user would call "the app's window": visible, titled, top level, not a tool window.
-BOOL CALLBACK collectWindow(HWND hwnd, LPARAM param) {
-  if (!IsWindowVisible(hwnd) || GetWindow(hwnd, GW_OWNER) != nullptr) return TRUE;
-  const LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-  if ((exStyle & WS_EX_TOOLWINDOW) != 0 && (exStyle & WS_EX_APPWINDOW) == 0) return TRUE;
-  Candidate candidate;
-  candidate.hwnd = hwnd;
-  candidate.title = titleOfWindow(hwnd);
-  if (candidate.title.isEmpty()) return TRUE;
-  candidate.process = processNameOfWindow(hwnd);
-  reinterpret_cast<std::vector<Candidate>*>(param)->push_back(std::move(candidate));
-  return TRUE;
-}
-
 class Win32WindowSystem final : public WindowSystem {
  public:
   QString foregroundProcessName() override {
-    HWND hwnd = GetForegroundWindow();
-    return hwnd ? processNameOfWindow(hwnd) : QString();
+    return kernel::processNameOfWindow(reinterpret_cast<std::uintptr_t>(GetForegroundWindow()));
   }
 
   bool activateWindow(const QString& target) override {
-    std::vector<Candidate> windows;  // front to back
-    EnumWindows(collectWindow, reinterpret_cast<LPARAM>(&windows));
+    const std::vector<kernel::AppWindow> windows = kernel::appWindows();  // front to back
     // The executable wins over a title that merely contains the word.
-    const Candidate* found = nullptr;
-    for (const Candidate& candidate : windows) {
-      if (processNamesMatch(target, candidate.process)) {
-        found = &candidate;
+    const kernel::AppWindow* found = nullptr;
+    for (const kernel::AppWindow& window : windows) {
+      if (kernel::processNamesMatch(target, window.process)) {
+        found = &window;
         break;
       }
     }
     if (!found) {
-      for (const Candidate& candidate : windows) {
-        if (windowMatchesTarget(target, QString(), candidate.title)) {
-          found = &candidate;
+      for (const kernel::AppWindow& window : windows) {
+        if (windowMatchesTarget(target, QString(), window.title)) {
+          found = &window;
           break;
         }
       }
     }
-    if (!found) return false;
-    if (IsIconic(found->hwnd)) ShowWindow(found->hwnd, SW_RESTORE);
-    if (GetForegroundWindow() != found->hwnd) {
-      kernel::forceForegroundFocus(reinterpret_cast<std::uintptr_t>(found->hwnd));
-    }
-    return true;
+    return found && kernel::raiseWindow(found->hwnd);
   }
 
   void allowForeground(unsigned long pid) override {

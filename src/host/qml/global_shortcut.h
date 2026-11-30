@@ -21,9 +21,9 @@ namespace waku::host {
 //     }
 //
 //   name, appid, description  identify the shortcut; `name` is what `wakuc shortcut <name>` fires
-//   keys       "alt+e", "ctrl+shift+f5", "win+space" (kernel::parseHotkey); empty: no key, the
-//              shortcut fires only through `wakuc shortcut <name>` (bind the key in whkd or
-//              AutoHotkey)
+//   keys       "alt+e", "ctrl+shift+f5", "alt+oem_period": the syntax and key names of the keys
+//              file (kernel/qt/key_names.h); empty: no key, the shortcut fires only through
+//              `wakuc shortcut <name>` (bind the key in whkd or AutoHotkey)
 //   pressed    true while the shortcut fires. Windows reports no key release for a registered
 //              hotkey, so a key press is `pressed` then `released` at once
 //   registered false when `keys` is empty, invalid, taken by another program, or the desktop is

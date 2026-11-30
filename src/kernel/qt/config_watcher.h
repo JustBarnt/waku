@@ -6,11 +6,12 @@
 #include <QTimer>
 #include <functional>
 
-namespace waku::keymap {
+namespace waku::kernel {
 
 // Calls `changed` once, `debounceMs` after the last change of a file. It watches the file and its
 // folder, because an editor that saves by writing a new file and renaming it drops the watch on the
-// file. GUI thread (it needs the event loop).
+// file. GUI thread (it needs the event loop). Users: wakukeys (keys.conf), leader_key
+// (leader.json).
 class ConfigWatcher : public QObject {
  public:
   ConfigWatcher(QString path, std::function<void()> changed, int debounceMs = 400,
@@ -25,4 +26,4 @@ class ConfigWatcher : public QObject {
   QTimer timer_;
 };
 
-}  // namespace waku::keymap
+}  // namespace waku::kernel

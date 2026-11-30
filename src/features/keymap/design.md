@@ -4,7 +4,8 @@
 commands. A user needs no whkd or AutoHotkey. The daemon is its own executable (`src/app/wakukeys`).
 `waku.exe` and `wakuc.exe` do not link this feature.
 
-Phases 1 and 2 only. Not built: a low-level keyboard hook, chords, hotstrings, scripting.
+Phases 1 and 2. A low-level keyboard hook exists only to take a combination Windows owns, opt-in
+per binding with `!` (see Syntax). Not built: chords, hotstrings, scripting.
 
 ## Commands
 
@@ -90,7 +91,8 @@ reuse). One line is one item.
 
 | Item | Syntax | Notes |
 |---|---|---|
-| Binding | `alt + shift + oem_4 : command` | Keys are split at `+`. Modifiers: `alt`, `ctrl` (`control`), `shift`, `win`, in any order and case; `lalt`, `rctrl`, `lwin` ... count as the plain modifier because `RegisterHotKey` cannot tell the sides apart. Exactly one other key. The command is everything after the first `:`. |
+| Binding | `alt + shift + oem_4 : command` | Keys are split at `+`. Modifiers: `alt` (`menu`), `ctrl` (`control`), `shift`, `win` (`windows`, `super`, `meta`), in any order and case; `lalt`, `rctrl`, `lwin` ... count as the plain modifier because `RegisterHotKey` cannot tell the sides apart. Exactly one other key. The command is everything after the first `:`. |
+| Take over | `!win + space : command` | A `!` before the keys: when Windows already owns the combination (`RegisterHotKey` fails with `ERROR_HOTKEY_ALREADY_REGISTERED`: `win+space`, `win+e`), the low-level keyboard hook takes it instead (`kernel/win32/keyboard_hook.cpp`). A combination that registers normally is registered normally. **Taking a `win` key overrides Windows' own shortcut while waku runs (`win+space` stops switching the input language); only do it if you understand what you give up.** `!win + space` and `win + space` are the same key (a duplicate). Also for `.pause` and blocks. |
 | Comment | `# text` | A whole line, or after a command when `#` follows a space and is not inside `"..."` or `'...'`. |
 | Shell | `.shell cmd` / `pwsh` / `powershell` | Default `powershell`. |
 | Pause | `.pause alt + shift + p` | That key toggles every other binding off and on. |
@@ -109,8 +111,10 @@ Key names are the virtual-key names without `VK_`, in any case: `a`-`z`, `0`-`9`
 `oem_plus oem_comma oem_minus oem_period`, `volume_up/down/mute`, `media_*`, `browser_*`,
 `launch_*`, `snapshot pause capital numlock scroll apps sleep help select print execute`, and more.
 Aliases: `enter`, `esc`, `backspace`, `pageup`, `pagedown`, `ins`, `del`, `printscreen`,
-`capslock`. `next` is Page Down and `prior` is Page Up, as in whkd. The table is
-`key_names.cpp`.
+`capslock`. `next` is Page Down and `prior` is Page Up, as in whkd. The table and the combination
+parser are the kernel's (`kernel/qt/key_names.cpp`, `parseHotkeyCombo`), shared with
+`GlobalShortcut.keys` and the wallpaper gallery hotkey, so a combination is written the same way in
+QML and in this file.
 
 ## Actions
 
@@ -124,7 +128,7 @@ A command that does not start with `waku:` runs in the shell. `waku:` is case-in
 | `waku:reload` | bar: `reload` (60 s timeout) |
 | `waku:keys-reload` | read the file again (after the key handler returns) |
 | `waku:keys-stop` | end the daemon |
-| `waku:activate-or-launch <exe-or-title> <command>` | Focus the topmost visible top-level window whose executable is `<exe-or-title>` (case and `.exe` do not matter), else the one whose title contains it; restore it if minimized. If there is none, run `<command>` in the shell. Quote a target with spaces: `"Windows Terminal"`. |
+| `waku:activate-or-launch <exe-or-title> <command>` | Focus the topmost visible top-level window whose executable is `<exe-or-title>` (case and `.exe` do not matter), else the one whose title contains it; restore it if minimized. If there is none, run `<command>` in the shell. Quote a target with spaces: `"Windows Terminal"`. The command is the rest of the line as written; when all of it is one quoted string (`"start msedge"`), it is the text inside (a doubled quote is a quote), so quoting it changes nothing. A command that only starts with a quote (`"C:\Program Files\app.exe" -x`) stays as written. |
 
 Arguments follow the `wakuc` quoting (`control.h`): double quotes group, a doubled quote is a quote.
 An unknown or malformed `waku:` command is an error of its line at load time.
@@ -133,13 +137,16 @@ An unknown or malformed `waku:` command is an error of its line at load time.
 
 | File | Role |
 |---|---|
-| `keymap_parser.*`, `key_names.*`, `keymap_types.h` | Pure: text to bindings and issues. |
+| `keymap_parser.*`, `keymap_types.h` | Pure: text to bindings and issues (combinations through `kernel::parseHotkeyCombo`). |
 | `keymap_action.*` | Pure: `parseAction`, `shellInvocation`, `commandForForeground`. |
-| `window_match.*` | Pure: how a name or a title matches a window. |
+| `window_match.*` | Pure: how `activate-or-launch` matches a window (the executable, else a title part). |
 | `keymap_daemon.*` | The table: load, register, press, pause, run. |
-| `config_watcher.*` | Debounced file watch. |
 | `keymap_system.h` | Interfaces: `ProcessLauncher`, `WindowSystem`, `ControlClient`; `PipeControlClient`. |
 | `win32/keymap_system_win.cpp` | The Windows `ProcessLauncher` and `WindowSystem`. |
+
+From the kernel, shared with leader_key: `kernel/qt/config_watcher.*` (the debounced file watch),
+`kernel/qt/process_names.*` (`processNamesMatch`), `kernel/win32/window_activation.*` (the app
+windows front to back, the process name of a window, raising one).
 | `testing/` | Fakes and a copy of a real `whkdrc`, for tests only. |
 
 The daemon and its pieces are in this feature; the program around it (`keys_args.*` the command
@@ -157,12 +164,14 @@ watches a file in a temporary folder.
 ## Open points
 
 - **Ignored keys are swallowed.** With `RegisterHotKey` a binding cannot pass the key through to the
-  app it ignores. A low-level hook could; it is out of scope. Use `Default` and `Ignore` knowing
-  that the key does nothing in that app.
+  app it ignores. The keyboard hook could, but it only serves `!` bindings and swallows them too.
+  Use `Default` and `Ignore` knowing that the key does nothing in that app.
 - **Elevated foreground windows.** `OpenProcess` fails for them, so the foreground executable is
   unknown: per-app rules fall back to `Default` and the blacklist does not match.
-- **Keys Windows reserves.** `Win+L`, `Ctrl+Alt+Del` and some `Win+` combinations cannot be
-  registered. They count as conflicts.
+- **Keys Windows reserves.** Some `Win+` combinations cannot be registered and count as conflicts
+  unless the binding has `!`. `Win+L` and `Ctrl+Alt+Del` cannot be taken at all, not even by the
+  hook. A hooked binding does not fire while an elevated window is in front (UIPI); a registered
+  one does.
 - **`-NoProfile`.** PowerShell commands do not load the profile. Make it an option if a user needs
   it.
 - **Start at sign-in.** `wakuc startup enable` registers a second task for `wakukeys.exe` when the

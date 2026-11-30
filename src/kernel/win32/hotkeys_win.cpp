@@ -22,15 +22,19 @@ class Win32HotkeyBackend final : public HotkeyBackend, public QAbstractNativeEve
     removeFilter();
   }
 
-  bool registerKey(const HotkeyCombo& combo, int id) override {
+  RegisterResult registerKey(const HotkeyCombo& combo, int id) override {
     constexpr unsigned kNoRepeat = 0x4000;  // MOD_NOREPEAT
-    if (!RegisterHotKey(nullptr, id, combo.modifiers | kNoRepeat, combo.virtualKey)) return false;
+    if (!RegisterHotKey(nullptr, id, combo.modifiers | kNoRepeat, combo.virtualKey)) {
+      // Windows' own combinations (win+space, win+e) and other programs' fail the same way.
+      return GetLastError() == ERROR_HOTKEY_ALREADY_REGISTERED ? RegisterResult::Taken
+                                                               : RegisterResult::Failed;
+    }
     if (ids_.empty() && QCoreApplication::instance()) {
       QCoreApplication::instance()->installNativeEventFilter(this);
       installed_ = true;
     }
     ids_.insert(id);
-    return true;
+    return RegisterResult::Registered;
   }
 
   void unregisterKey(int id) override {

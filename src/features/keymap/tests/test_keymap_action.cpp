@@ -54,6 +54,28 @@ TEST(KeymapAction, ActivateOrLaunchTakesATargetAndTheRestAsCommand) {
   EXPECT_EQ(quoted.text, QStringLiteral("wt"));
 }
 
+// The command in quotes means the same as without them: `msedge "start msedge"` ran
+// `"start msedge"` as the name of one program and failed silently.
+TEST(KeymapAction, ActivateOrLaunchTakesAWhollyQuotedCommandWithoutItsQuotes) {
+  EXPECT_EQ(mustParse(QStringLiteral("waku:activate-or-launch msedge \"start msedge\"")).text,
+            QStringLiteral("start msedge"));
+  // A doubled quote inside is a quote (the wakuc quoting).
+  EXPECT_EQ(mustParse(QStringLiteral("waku:activate-or-launch wt \"start \"\"\"\" wt\"")).text,
+            QStringLiteral("start \"\" wt"));
+  // A command that only starts with a quote is kept as written.
+  EXPECT_EQ(
+      mustParse(QStringLiteral("waku:activate-or-launch app \"C:\\Program Files\\app.exe\" -x"))
+          .text,
+      QStringLiteral("\"C:\\Program Files\\app.exe\" -x"));
+  EXPECT_EQ(mustParse(QStringLiteral("waku:activate-or-launch wt start \"\" wt")).text,
+            QStringLiteral("start \"\" wt"));
+  // An unterminated or empty quoted command is kept as written too.
+  EXPECT_EQ(mustParse(QStringLiteral("waku:activate-or-launch a \"start b")).text,
+            QStringLiteral("\"start b"));
+  EXPECT_EQ(mustParse(QStringLiteral("waku:activate-or-launch a \"\"")).text,
+            QStringLiteral("\"\""));
+}
+
 TEST(KeymapAction, BadWakuActionsGiveAnError) {
   const QStringList bad = {
       QStringLiteral("waku:"),
