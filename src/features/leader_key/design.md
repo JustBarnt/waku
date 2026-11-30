@@ -228,7 +228,7 @@ All of these reuse what exists and fit the same `type`/`value` nodes.
   (a modifier keeps the overlay open after an action): left out of v1; `press()` already takes the
   modifiers, so both reuse that argument.
 
-## Win keys through a low-level hook (planned, Order of work step 2)
+## Win keys through a low-level hook (done, Order of work step 2)
 
 A `WH_KEYBOARD_LL` hook would let a binding take a combination Windows already owns
 (`win+space`, `win+` letters), which `RegisterHotKey` refuses ("taken by another program").
@@ -240,12 +240,12 @@ what you are giving up; waku does not pass the key on to Windows.**
 
 The work:
 
-1. `kernel/win32/keyboard_hook.{h,cpp}`: `SetWindowsHookExW(WH_KEYBOARD_LL, …)` on its own thread
+1. `kernel/win32/keyboard_hook.cpp`: `SetWindowsHookExW(WH_KEYBOARD_LL, …)` on its own thread
    with its own message loop, not the GUI thread: a slow frame there would delay every keystroke
    system-wide. The thread sleeps in `GetMessage` and wakes only per keystroke, so it costs no CPU
    at rest.
 
-   Per `AGENTS.md` for a new thread: a comment at the owning class (`KeyboardHook`) saying what
+   Per `AGENTS.md` for a new thread: a comment at the owning class (`Win32KeyHook`) saying what
    each thread owns (the GUI thread the binding table; the hook thread only reads a snapshot and
    posts matches back) and how it stops, and a row in the threading table of
    `docs/architecture.md`. Stop sequence: the GUI thread posts `WM_QUIT` with `PostThreadMessage`;
@@ -253,9 +253,11 @@ The work:
 2. The callback only looks up (modifier state, VK) in a table built on the GUI thread, posts a
    match back, and returns 1 to swallow the key. Windows removes a hook that overruns
    `LowLevelHooksTimeout`, without notice, so no other work happens there.
-3. Start menu mask: after a swallowed key with Win held, Win's key-up alone opens Start. The hook
-   injects a no-op key (an unassigned VK, as AutoHotkey's `#MenuMaskKey` does with `vkE8`) before
-   Win goes up, and ignores `LLKHF_INJECTED` events.
+3. Start menu mask: after a swallowed key with Win held, Win's key-up alone opens Start (Alt's
+   opens the menu bar of a classic app). The hook injects a no-op key (an unassigned VK, as
+   AutoHotkey's `#MenuMaskKey` does with `vkE8`) right when it swallows a combination with Win or
+   Alt, so the system has seen another key before Win goes up, and it lets `LLKHF_INJECTED` events
+   pass. The decisions are the pure `kernel/qt/key_hook_matcher.*`.
 4. Registration: `RegisterHotKey` first; only an opt-in binding that fails with
    `ERROR_HOTKEY_ALREADY_REGISTERED` goes to the hook.
 
@@ -265,10 +267,14 @@ The work:
    `!win + space : waku:shortcut leader` in `keys.conf`). Keys inside `leader.json` never need it:
    the overlay holds the focus, so nothing there is registered.
 
-   Two kernel changes carry it: `HotkeyCombo` gets a hook flag, set by the `!`; and
-   `HotkeyBackend::registerKey` returns why it failed (the `GetLastError` code, or an enum with a
-   `taken` case) instead of a bare `bool`, so only `ERROR_HOTKEY_ALREADY_REGISTERED` falls through
-   to the hook.
+   Two kernel changes carry it: the `!` is a flag beside the combination (`HotkeyParse::takeOver`,
+   `Hotkeys::add(combo, pressed, takeOver)`), not in `HotkeyCombo`, because `HotkeyCombo` is the
+   key's identity (hotkey slots, keymap's duplicate check) and `!win+space` is the same key as
+   `win+space`; and `HotkeyBackend::registerKey` returns a `RegisterResult` (`Registered`, `Taken`,
+   `Failed`) instead of a bare `bool`, so only `ERROR_HOTKEY_ALREADY_REGISTERED` (verified for
+   `win+space` and `win+e` on build 26300) falls through to the hook. The hook backend is a second
+   `HotkeyBackend` of `Hotkeys`, built on the first takeover; a test's fake backend never brings the
+   real hook along.
 5. Users: `kernel::Hotkeys`, so both `wakukeys` and the leader's `GlobalShortcut` get it;
    `keymap/design.md` drops it from "not built".
 6. Tests: the matcher and the mask logic are pure and run with fakes; the hook itself is tested
@@ -327,11 +333,12 @@ new singleton, `LeaderKey`, with a row in `docs/architecture.md`.
    has one parser to live in. Why two exist today: `parseHotkey` came from the wallpaper hotkey
    (moved to the kernel in `d53be3b`); keymap's was written later for the whkd syntax with "no
    kernel change" (`ea7681a`). The leader key makes the second user.
-2. `feat(kernel)`: the low-level hook and the `!` opt-in (Win keys through a low-level hook), with
-   its guards, the hook flag on `HotkeyCombo` and `registerKey` reporting why it failed. Right
-   after the parser merge, because `!` lives in that parser, and before the leader, so a shell can
-   bind its leader as `!win+space`. It can be tried before any leader code:
-   `!win + y : start "" wt` in `keys.conf`.
+2. Done: `feat(kernel)`: the low-level hook and the `!` opt-in (Win keys through a low-level
+   hook), with its guards, the takeover flag and `registerKey` reporting why it failed. Right after
+   the parser merge, because `!` lives in that parser, and before the leader, so a shell can bind
+   its leader as `!win+space`. It can be tried before any leader code with a combination Windows
+   owns, `!win + space : start "" wt` in `keys.conf` (a free one like `win + y` registers normally
+   and never reaches the hook).
 3. Done: `refactor(kernel)`: move `ConfigWatcher`, `processNamesMatch` and window activation into
    the kernel; keymap uses them; its tests still pass.
 4. Done: `feat(leader_key)`: config parser and navigator, with tests.

@@ -62,6 +62,7 @@ struct Builder {
       return false;
     }
     binding->combo = *parsed.combo;
+    binding->takeOver = parsed.takeOver;
     binding->keys = keysText.simplified();
     binding->line = line;
     return true;
@@ -182,6 +183,7 @@ KeymapParseResult parseKeymap(const QString& text) {
           builder.issue(lineNo, QStringLiteral(".pause: %1").arg(parsed.error));
         } else {
           keymap.pause = parsed.combo;
+          keymap.pauseTakeOver = parsed.takeOver;
           keymap.pauseKeys = arg.simplified();
           keymap.pauseLine = lineNo;
         }

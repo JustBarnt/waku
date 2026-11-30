@@ -72,7 +72,7 @@ void GlobalShortcut::applyKeys() {
                            << parsed.error << ")";
     } else {
       // The callback never outlives this object: the destructor removes the handle.
-      handle_ = kernel::Hotkeys::instance().add(*parsed.combo, [this] { fire(); });
+      handle_ = kernel::Hotkeys::instance().add(*parsed.combo, [this] { fire(); }, parsed.takeOver);
     }
   }
   if (was != isRegistered()) emit registeredChanged();

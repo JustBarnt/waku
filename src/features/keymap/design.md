@@ -4,7 +4,8 @@
 commands. A user needs no whkd or AutoHotkey. The daemon is its own executable (`src/app/wakukeys`).
 `waku.exe` and `wakuc.exe` do not link this feature.
 
-Phases 1 and 2 only. Not built: a low-level keyboard hook, chords, hotstrings, scripting.
+Phases 1 and 2. A low-level keyboard hook exists only to take a combination Windows owns, opt-in
+per binding with `!` (see Syntax). Not built: chords, hotstrings, scripting.
 
 ## Commands
 
@@ -91,6 +92,7 @@ reuse). One line is one item.
 | Item | Syntax | Notes |
 |---|---|---|
 | Binding | `alt + shift + oem_4 : command` | Keys are split at `+`. Modifiers: `alt` (`menu`), `ctrl` (`control`), `shift`, `win` (`windows`, `super`, `meta`), in any order and case; `lalt`, `rctrl`, `lwin` ... count as the plain modifier because `RegisterHotKey` cannot tell the sides apart. Exactly one other key. The command is everything after the first `:`. |
+| Take over | `!win + space : command` | A `!` before the keys: when Windows already owns the combination (`RegisterHotKey` fails with `ERROR_HOTKEY_ALREADY_REGISTERED`: `win+space`, `win+e`), the low-level keyboard hook takes it instead (`kernel/win32/keyboard_hook.cpp`). A combination that registers normally is registered normally. **Taking a `win` key overrides Windows' own shortcut while waku runs (`win+space` stops switching the input language); only do it if you understand what you give up.** `!win + space` and `win + space` are the same key (a duplicate). Also for `.pause` and blocks. |
 | Comment | `# text` | A whole line, or after a command when `#` follows a space and is not inside `"..."` or `'...'`. |
 | Shell | `.shell cmd` / `pwsh` / `powershell` | Default `powershell`. |
 | Pause | `.pause alt + shift + p` | That key toggles every other binding off and on. |
@@ -162,12 +164,14 @@ watches a file in a temporary folder.
 ## Open points
 
 - **Ignored keys are swallowed.** With `RegisterHotKey` a binding cannot pass the key through to the
-  app it ignores. A low-level hook could; it is out of scope. Use `Default` and `Ignore` knowing
-  that the key does nothing in that app.
+  app it ignores. The keyboard hook could, but it only serves `!` bindings and swallows them too.
+  Use `Default` and `Ignore` knowing that the key does nothing in that app.
 - **Elevated foreground windows.** `OpenProcess` fails for them, so the foreground executable is
   unknown: per-app rules fall back to `Default` and the blacklist does not match.
-- **Keys Windows reserves.** `Win+L`, `Ctrl+Alt+Del` and some `Win+` combinations cannot be
-  registered. They count as conflicts.
+- **Keys Windows reserves.** Some `Win+` combinations cannot be registered and count as conflicts
+  unless the binding has `!`. `Win+L` and `Ctrl+Alt+Del` cannot be taken at all, not even by the
+  hook. A hooked binding does not fire while an elevated window is in front (UIPI); a registered
+  one does.
 - **`-NoProfile`.** PowerShell commands do not load the profile. Make it an option if a user needs
   it.
 - **Start at sign-in.** `wakuc startup enable` registers a second task for `wakukeys.exe` when the

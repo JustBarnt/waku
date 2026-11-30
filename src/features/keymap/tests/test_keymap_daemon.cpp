@@ -97,6 +97,21 @@ TEST(KeymapDaemon, ACombinationAnotherProgramOwnsIsReportedOnce) {
   EXPECT_FALSE(rig.press(kAlt, 'A'));
 }
 
+// `!win + space`: Windows owns the combination, so the keyboard hook takes it (here a fake hook).
+TEST(KeymapDaemon, ABangBindingTakesAWindowsCombinationWithTheHook) {
+  constexpr unsigned kWin = 8;
+  Rig rig;
+  rig.hotkeys.backend->taken.insert(HotkeyCombo{kWin, 0x20});
+  const KeymapDaemon::LoadResult result =
+      rig.daemon.load(QStringLiteral(".shell cmd\n!win + space : start \"\" wt\n"));
+  EXPECT_EQ(result.bindings, 1);
+  EXPECT_EQ(result.conflicts, 0);
+  EXPECT_TRUE(rig.hotkeys.backend->registered.empty());
+  EXPECT_TRUE(rig.hotkeys.hook->press(HotkeyCombo{kWin, 0x20}));
+  ASSERT_EQ(rig.launcher.launched.size(), 1u);
+  EXPECT_EQ(rig.launcher.launched[0].nativeArgs, QStringLiteral("/c \"start \"\" wt\""));
+}
+
 TEST(KeymapDaemon, ABadReloadKeepsThePreviousBindings) {
   Rig rig;
   rig.daemon.load(QStringLiteral("alt + a : one\nalt + b : two\n"));

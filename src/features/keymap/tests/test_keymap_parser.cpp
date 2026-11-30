@@ -38,6 +38,29 @@ TEST(KeymapParserSample, EveryBindingOfTheRealWhkdrcLoads) {
   EXPECT_TRUE(result.keymap.blacklist.isEmpty());
 }
 
+TEST(KeymapParserSample, ABangBeforeTheKeysAsksForATakeover) {
+  const KeymapParseResult result =
+      parseKeymap(QStringLiteral("!win + space : start \"\" wt\nwin + y : x\n.pause !win + p\n"
+                                 "!win + e [\n  Default : y\n]\n"));
+  EXPECT_TRUE(result.issues.empty()) << allIssues(result).toStdString();
+  const Binding* space = findBinding(result, kWin, 0x20);
+  ASSERT_NE(space, nullptr);
+  EXPECT_TRUE(space->takeOver);
+  EXPECT_EQ(space->command, QStringLiteral("start \"\" wt"));
+  const Binding* y = findBinding(result, kWin, 'Y');
+  ASSERT_NE(y, nullptr);
+  EXPECT_FALSE(y->takeOver);
+  const Binding* block = findBinding(result, kWin, 'E');
+  ASSERT_NE(block, nullptr);
+  EXPECT_TRUE(block->takeOver);
+  EXPECT_TRUE(result.keymap.pauseTakeOver);
+  // `!win + space` and `win + space` are one key: the second line is a duplicate.
+  const KeymapParseResult twice =
+      parseKeymap(QStringLiteral("!win + space : a\nwin + space : b\n"));
+  EXPECT_EQ(twice.keymap.bindings.size(), 1u);
+  EXPECT_EQ(twice.issues.size(), 1u);
+}
+
 TEST(KeymapParserSample, KeysAndCommandsAreRight) {
   const KeymapParseResult result = parseKeymap(QString::fromUtf8(kWhkdrcSample));
   const Binding* focus = findBinding(result, kAlt, 0x25);  // alt + left

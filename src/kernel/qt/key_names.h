@@ -22,12 +22,15 @@ std::optional<unsigned> modifierForName(const QString& name);
 
 struct HotkeyParse {
   std::optional<HotkeyCombo> combo;
+  // The text started with `!`: when Windows already owns the combination (win+space), take it
+  // with the low-level keyboard hook (Hotkeys::add). Not part of the combination itself.
+  bool takeOver = false;
   QString error;  // set when combo is empty, e.g. "unknown key 'banana'"
 };
 
 // "alt+e", "Ctrl + Shift + F5", "alt + shift + oem_4": modifiers and exactly one key, separated by
-// `+`; spaces around a name do not matter. An empty name ("alt++e", a trailing `+`), an unknown
-// name, two keys or no key is an error.
+// `+`; spaces around a name do not matter. A leading `!` ("!win+space") sets takeOver. An empty
+// name ("alt++e", a trailing `+`), an unknown name, two keys or no key is an error.
 HotkeyParse parseHotkeyCombo(const QString& text);
 
 }  // namespace waku::kernel

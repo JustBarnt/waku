@@ -1,11 +1,12 @@
 # waku_kernel: helpers with no domain knowledge that two or more units use (proposal, section 6).
 #   win32/  Windows build number, WinRT apartment, hidden process launch, shell open, app activation,
 #           forced foreground focus, the RAII WinEvent hook, shell icons, COM scope, task thread, WinRT strings,
-#           environment expansion, the RegisterHotKey backend of the hotkey table, listing and raising
-#           app windows
+#           environment expansion, the RegisterHotKey backend of the hotkey table and its low-level
+#           keyboard hook (its own thread), listing and raising app windows
 #   qt/     live-desktop gate, polled-source base class, the one app data folder, lingering hubs,
-#           atomic file write, guarded post to the GUI thread, the global hotkey table (Hotkeys) and
-#           its key names, the debounced config file watcher, process name matching
+#           atomic file write, guarded post to the GUI thread, the global hotkey table (Hotkeys),
+#           its key names and the hook's key matcher, the debounced config file watcher, process
+#           name matching
 #   qml/    the QML face of the polled source (compiled into waku.services, not into this library)
 #   testing/ header-only fakes for tests (the fake hotkey backend)
 # Include root is src/ (#include "kernel/qt/app_data.h"). Qt Core and Gui only; the Windows SDK
@@ -18,6 +19,7 @@ add_library(waku_kernel STATIC
   win32/environment.h
   win32/environment.cpp
   win32/hotkeys_win.cpp
+  win32/keyboard_hook.cpp
   qt/app_data.h
   qt/app_data.cpp
   qt/config_watcher.h
@@ -27,6 +29,8 @@ add_library(waku_kernel STATIC
   qt/gui_post.h
   qt/hotkeys.h
   qt/hotkeys.cpp
+  qt/key_hook_matcher.h
+  qt/key_hook_matcher.cpp
   qt/key_names.h
   qt/key_names.cpp
   qt/linger.h
@@ -59,7 +63,7 @@ add_library(waku_kernel STATIC
 target_include_directories(waku_kernel PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(waku_kernel
   PUBLIC Qt6::Core Qt6::Gui
-  PRIVATE waku_options shell32 ole32 windowsapp propsys user32 version)
+  PRIVATE waku_options shell32 ole32 windowsapp propsys user32 version wtsapi32)
 # The metatypes of PolledSource reach waku.services' type registrar this way. Without them the
 # registrar cannot see the QObject base of StatSource, records QQmlParserStatus as its prototype,
 # and qmllint cannot resolve Cpu, Memory, Gpu or Disks.
@@ -79,6 +83,7 @@ waku_contribute(
     tests/test_file_write.cpp
     tests/test_gui_post.cpp
     tests/test_hotkeys.cpp
+    tests/test_key_hook_matcher.cpp
     tests/test_linger.cpp
     tests/test_live_desktop.cpp
     tests/test_polled_source.cpp

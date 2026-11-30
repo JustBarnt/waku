@@ -145,7 +145,12 @@ HotkeyParse parseHotkeyCombo(const QString& text) {
   HotkeyParse result;
   HotkeyCombo combo;
   bool haveKey = false;
-  const QStringList parts = text.split(QLatin1Char('+'));
+  QString keys = text.trimmed();
+  if (keys.startsWith(QLatin1Char('!'))) {
+    result.takeOver = true;
+    keys.remove(0, 1);
+  }
+  const QStringList parts = keys.split(QLatin1Char('+'));
   for (const QString& raw : parts) {
     const QString part = raw.trimmed();
     if (part.isEmpty()) {

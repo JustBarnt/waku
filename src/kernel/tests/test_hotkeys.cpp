@@ -136,9 +136,80 @@ TEST(HotkeysRegistry, ATakenCombinationFailsAndAnInertDesktopHasNoBackend) {
     EXPECT_EQ(Hotkeys::instance().add(combo("alt+e"), [] {}), 0);
     EXPECT_GT(Hotkeys::instance().add(combo("alt+f"), [] {}), 0);
   }
-  // The offscreen platform is not a live desktop: the default backend is never built.
+  // The offscreen platform is not a live desktop: the default backend is never built, and neither
+  // is the keyboard hook, even for a takeover.
   Hotkeys::instance().resetForTests();
   EXPECT_FALSE(Hotkeys::instance().active());
   EXPECT_EQ(Hotkeys::instance().add(combo("alt+e"), [] {}), 0);
+  EXPECT_EQ(Hotkeys::instance().add(combo("win+space"), [] {}, true), 0);
+  Hotkeys::instance().resetForTests();
+}
+
+TEST(HotkeysParse, ALeadingBangAsksForATakeover) {
+  const HotkeyParse bang = parseHotkeyCombo(QStringLiteral(" !win + space"));
+  ASSERT_TRUE(bang.combo.has_value());
+  EXPECT_TRUE(bang.takeOver);
+  EXPECT_EQ(bang.combo->modifiers, 8u);
+  EXPECT_EQ(bang.combo->virtualKey, 0x20u);
+  // The combination is the same with or without `!`: one key, two ways to claim it.
+  EXPECT_EQ(*bang.combo, *parseHotkey(QStringLiteral("win+space")));
+  EXPECT_FALSE(parseHotkeyCombo(QStringLiteral("win+space")).takeOver);
+  EXPECT_FALSE(parseHotkeyCombo(QStringLiteral("!")).combo.has_value());
+  EXPECT_FALSE(parseHotkeyCombo(QStringLiteral("win+!space")).combo.has_value());
+}
+
+TEST(HotkeysTakeOver, ACombinationWindowsOwnsGoesToTheHook) {
+  ScopedFakeHotkeys fake;
+  fake.backend->taken.insert(combo("win+space"));
+  int fired = 0;
+  const auto handle = Hotkeys::instance().add(combo("win+space"), [&] { ++fired; }, true);
+  ASSERT_GT(handle, 0);
+  EXPECT_TRUE(Hotkeys::instance().isTakenOver(handle));
+  EXPECT_TRUE(fake.backend->registered.empty());
+  EXPECT_EQ(fake.hook->registered.size(), 1u);
+  EXPECT_TRUE(fake.hook->press(combo("win+space")));
+  EXPECT_EQ(fired, 1);
+  // The last handle gives the key back: the hook drops it.
+  Hotkeys::instance().remove(handle);
+  EXPECT_TRUE(fake.hook->registered.empty());
+}
+
+TEST(HotkeysTakeOver, WithoutTheBangATakenCombinationStaysUnbound) {
+  ScopedFakeHotkeys fake;
+  fake.backend->taken.insert(combo("win+space"));
+  EXPECT_EQ(Hotkeys::instance().add(combo("win+space"), [] {}), 0);
+  EXPECT_TRUE(fake.hook->registered.empty());
+}
+
+TEST(HotkeysTakeOver, AFreeCombinationIsRegisteredNormallyEvenWithTheBang) {
+  ScopedFakeHotkeys fake;
+  const auto handle = Hotkeys::instance().add(combo("win+y"), [] {}, true);
+  ASSERT_GT(handle, 0);
+  EXPECT_FALSE(Hotkeys::instance().isTakenOver(handle));
+  EXPECT_EQ(fake.backend->registered.size(), 1u);
+  EXPECT_TRUE(fake.hook->registered.empty());
+}
+
+TEST(HotkeysTakeOver, OnlyATakenCombinationIsTakenOver) {
+  ScopedFakeHotkeys fake;
+  // Any other failure (a bad key, a broken call) is not Windows owning the key: no hook.
+  fake.backend->failing = true;
+  EXPECT_EQ(Hotkeys::instance().add(combo("win+space"), [] {}, true), 0);
+  EXPECT_TRUE(fake.hook->registered.empty());
+}
+
+TEST(HotkeysTakeOver, AHookThatCannotInstallLeavesTheKeyUnbound) {
+  ScopedFakeHotkeys fake;
+  fake.backend->taken.insert(combo("win+space"));
+  fake.hook->failing = true;
+  EXPECT_EQ(Hotkeys::instance().add(combo("win+space"), [] {}, true), 0);
+}
+
+TEST(HotkeysTakeOver, ATestBackendNeverBringsTheRealHook) {
+  // Only a backend, no fake hook: a takeover fails instead of hooking the user's keyboard.
+  auto* backend = new FakeHotkeyBackend;
+  backend->taken.insert(combo("win+space"));
+  Hotkeys::instance().setBackendForTests(std::unique_ptr<HotkeyBackend>(backend));
+  EXPECT_EQ(Hotkeys::instance().add(combo("win+space"), [] {}, true), 0);
   Hotkeys::instance().resetForTests();
 }

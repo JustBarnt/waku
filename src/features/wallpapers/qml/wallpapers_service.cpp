@@ -216,7 +216,7 @@ void Wallpapers::configure(const QString& imagePath, const QString& hotkey,
       return;
     }
     // The callback never outlives this object: the destructor removes the handle.
-    hotkeyHandle_ = hotkeys.add(*parsed.combo, [this] { onHotkey(); });
+    hotkeyHandle_ = hotkeys.add(*parsed.combo, [this] { onHotkey(); }, parsed.takeOver);
     if (hotkeyHandle_ == 0) {
       qWarning().noquote() << "Wallpapers: could not register hotkey" << hotkey
                            << "(already taken?)";
