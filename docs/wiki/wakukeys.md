@@ -163,6 +163,14 @@ substring. Use double quotes around a target with spaces:
 win + t : waku:activate-or-launch "Windows Terminal" start "" wt
 ```
 
+The command may be written in quotes too; then it is the text inside them (a doubled `""` inside
+is a quote). These two lines do the same:
+
+```text
+alt + b : waku:activate-or-launch msedge start msedge
+alt + b : waku:activate-or-launch msedge "start msedge"
+```
+
 `waku:` action names are case-insensitive. Use double quotes to group arguments and double an
 embedded quote. Unknown or malformed actions are reported as binding errors.
 

@@ -128,7 +128,7 @@ A command that does not start with `waku:` runs in the shell. `waku:` is case-in
 | `waku:reload` | bar: `reload` (60 s timeout) |
 | `waku:keys-reload` | read the file again (after the key handler returns) |
 | `waku:keys-stop` | end the daemon |
-| `waku:activate-or-launch <exe-or-title> <command>` | Focus the topmost visible top-level window whose executable is `<exe-or-title>` (case and `.exe` do not matter), else the one whose title contains it; restore it if minimized. If there is none, run `<command>` in the shell. Quote a target with spaces: `"Windows Terminal"`. |
+| `waku:activate-or-launch <exe-or-title> <command>` | Focus the topmost visible top-level window whose executable is `<exe-or-title>` (case and `.exe` do not matter), else the one whose title contains it; restore it if minimized. If there is none, run `<command>` in the shell. Quote a target with spaces: `"Windows Terminal"`. The command is the rest of the line as written; when all of it is one quoted string (`"start msedge"`), it is the text inside (a doubled quote is a quote), so quoting it changes nothing. A command that only starts with a quote (`"C:\Program Files\app.exe" -x`) stays as written. |
 
 Arguments follow the `wakuc` quoting (`control.h`): double quotes group, a doubled quote is a quote.
 An unknown or malformed `waku:` command is an error of its line at load time.

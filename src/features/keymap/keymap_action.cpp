@@ -86,6 +86,17 @@ ActionParse parseAction(const QString& command) {
     if (!takeWord(args, &target, &launch) || target.isEmpty() || launch.isEmpty()) {
       return fail(QStringLiteral("%1 needs an executable or title and a command").arg(prefixed));
     }
+    // A command written as one quoted string ("start msedge") is that string, as the wakuc quoting
+    // reads it: without the outer quotes, a doubled quote inside as a quote. Kept as is, the shell
+    // got `"start msedge"` as the name of one program and failed without a word. A command that
+    // only starts with a quote ("C:\Program Files\app.exe" -x) stays as written.
+    if (launch.startsWith(QLatin1Char('"'))) {
+      QString word;
+      QString rest;
+      if (takeWord(launch, &word, &rest) && rest.isEmpty() && !word.trimmed().isEmpty()) {
+        launch = word;
+      }
+    }
     Action action;
     action.kind = Action::Kind::ActivateOrLaunch;
     action.target = target;
