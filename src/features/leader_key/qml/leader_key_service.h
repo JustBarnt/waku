@@ -72,7 +72,10 @@ class LeaderKeyService : public QObject {
     std::function<std::shared_ptr<AppDirectory>(QQmlEngine*)> apps;
   };
 
-  explicit LeaderKeyService(QObject* parent = nullptr);
+  // Deliberately not default-constructible: Qt builds a QML singleton with its default constructor
+  // when it has one and never calls create(), and only create() knows the engine the app catalogue
+  // comes from. Seen live: every app icon was missing.
+  explicit LeaderKeyService(QObject* parent);
   explicit LeaderKeyService(Deps deps, QObject* parent = nullptr);
   ~LeaderKeyService() override;
 

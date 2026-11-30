@@ -7,6 +7,7 @@
 #include <QTemporaryDir>
 #include <QVariantMap>
 #include <memory>
+#include <type_traits>
 
 #include "features/leader_key/qml/leader_key_service.h"
 #include "features/leader_key/testing/leader_fakes.h"
@@ -71,6 +72,11 @@ struct Rig {
 };
 
 }  // namespace
+
+// Qt would build the singleton with a default constructor instead of create(engine), and the app
+// catalogue (which needs the engine) would never be wired.
+static_assert(!std::is_default_constructible_v<LeaderKeyService>,
+              "LeaderKeyService must be built by create(), not a default constructor");
 
 TEST(LeaderKeyService, LoadsLeaderJsonAndListsTheRoot) {
   Rig rig;
