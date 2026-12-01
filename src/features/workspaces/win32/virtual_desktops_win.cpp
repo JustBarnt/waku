@@ -104,17 +104,22 @@ QString describeWindow(HWND hwnd) {
 
 // Whether the foreground window is one the user can see and type into on the shown desktop. After
 // a switch through the shell interface Windows leaves the focus where it was: on a window of the
-// previous desktop, now cloaked, which still takes the keyboard. A window of waku (a bar that was
-// clicked, the jump anchor) and the shell's own windows do not count either.
+// previous desktop, now cloaked, which still takes the keyboard. The shell's own windows do not
+// count either. A window of waku counts only when it takes the keyboard: a launcher or overlay
+// opened during the switch keeps the focus, while a no-activate bar (keyboardFocus None) and the
+// jump anchor give it up.
 bool foregroundIsSettled() {
   const HWND foreground = GetForegroundWindow();
   if (!foreground || !IsWindowVisible(foreground) || IsIconic(foreground)) return false;
   if (isCloaked(foreground)) return false;
-  DWORD pid = 0;
-  GetWindowThreadProcessId(foreground, &pid);
-  if (pid == GetCurrentProcessId()) return false;
   wchar_t cls[64] = {};
   GetClassNameW(foreground, cls, 64);
+  DWORD pid = 0;
+  GetWindowThreadProcessId(foreground, &pid);
+  if (pid == GetCurrentProcessId()) {
+    const LONG_PTR ex = GetWindowLongPtrW(foreground, GWL_EXSTYLE);
+    return (ex & WS_EX_NOACTIVATE) == 0 && wcscmp(cls, kAnchorClass) != 0;
+  }
   return wcscmp(cls, L"Progman") != 0 && wcscmp(cls, L"WorkerW") != 0 &&
          wcscmp(cls, L"Shell_TrayWnd") != 0 && wcscmp(cls, L"Shell_SecondaryTrayWnd") != 0;
 }

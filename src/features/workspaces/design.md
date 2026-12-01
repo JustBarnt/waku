@@ -77,7 +77,10 @@ callbacks are marshalled to it.
   refused: `kernel::forceForegroundFocus`, then `SwitchToThisWindow`, then an empty mouse input
   (`SendInput`, which moves and clicks nothing) and `SetForegroundWindow`. Verified on Windows 11:
   the first switch of a run needed the last step, the later ones the first. A visible, uncloaked
-  window of another process that already has the focus keeps it. A second switch before the timer
+  window of another process that already has the focus keeps it. So does a window of waku that
+  takes the keyboard (no `WS_EX_NOACTIVATE`): a launcher opened right after the switch would
+  otherwise lose the focus to the desktop when the timer fires. A no-activate bar and the jump
+  anchor still give it up. A second switch before the timer
   fires restarts it. Each focus logs one debug line (`virtual desktops: focus ...`).
 - **Monitors.** Desktops are not per monitor, so the model has one entry with handle 0 that every
   bar shows (`Workspaces.qml` accepts handle 0).
