@@ -335,18 +335,13 @@ std::optional<TilingState> parseTilingState(const QByteArray& json, QString* err
   return Reader(error).read(document.object());
 }
 
-// In order for a window to be considered for restoration upon a crash/reload from Waku three pieces
-// of critea are required.
-//  1. Both have a matching hwnd and not 0
-//  2. Both share the same pId and not 0 (Meaning the application wasn't closed before the restore)
-//  3. Both share the same executable name neither is empty
-// If any of these fail, the window is disregarded as viable for restoration
+// No guessing: an unknown value never matches
 bool isSameWindow(const SavedWindow& saved, const WindowFacts& now) {
-  const bool hwndMatches = (saved.hwnd != 0 || now.hwnd != 0) && (saved.hwnd == now.hwnd);
-  const bool pIdMatches = (saved.pid != 0 || now.pid != 0) && (saved.pid == now.pid);
+  const bool hwndMatches = saved.hwnd != 0 && saved.hwnd == now.hwnd;
+  const bool pidMatches = saved.pid != 0 && saved.pid == now.pid;
   const bool processMatches = kernel::processNamesMatch(saved.exe, now.processName);
 
-  return (hwndMatches && pIdMatches && processMatches);
+  return hwndMatches && pidMatches && processMatches;
 }
 
 }  // namespace waku::tiling

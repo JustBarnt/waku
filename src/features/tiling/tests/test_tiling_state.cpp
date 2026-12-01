@@ -274,6 +274,12 @@ TEST(TilingStateSameWindow, AnotherExecutableIsNot) {
   EXPECT_FALSE(isSameWindow(saved(), now));
 }
 
+TEST(TilingStateSameWindow, ProcessNameMatchesInsensitive) {
+  WindowFacts now = facts();
+  now.processName = QStringLiteral("code.exe");
+  EXPECT_TRUE(isSameWindow(saved(), now));
+}
+
 TEST(TilingStateSameWindow, MissingHandleIsNot) {
   SavedWindow before = saved();
   WindowFacts now = facts();
@@ -293,7 +299,7 @@ TEST(TilingStateSameWindow, UnknownPidIsNot) {
 TEST(TilingStateSameWindow, UnknownExeIsNot) {
   SavedWindow before = saved();
   WindowFacts now = facts();
-  before.exe = QStringLiteral("");
-  now.processName = QStringLiteral("");
+  before.exe = QString("");
+  now.processName = QString("");
   EXPECT_FALSE(isSameWindow(before, now));
 }
