@@ -5,6 +5,7 @@
 namespace waku::tiling {
 
 void TilingModel::add(const WorkspaceKey& key, WindowId hwnd) {
+  ++revision_;
   remove(hwnd);
   floating_.erase(hwnd);
   stacks_[key].push_back(Slot{{hwnd}, 0});
@@ -42,6 +43,7 @@ void TilingModel::setTop(const WorkspaceKey& key, Slot& slot, size_t index) {
 std::optional<WorkspaceKey> TilingModel::remove(WindowId hwnd) {
   const auto found = owner_.find(hwnd);
   if (found == owner_.end()) return std::nullopt;
+  ++revision_;
   const WorkspaceKey key = found->second;
   const Where where = find(hwnd);
   owner_.erase(found);
@@ -139,6 +141,7 @@ std::vector<WorkspaceKey> TilingModel::keys() const {
 }
 
 void TilingModel::setFloating(WindowId hwnd, bool floating) {
+  ++revision_;
   if (floating) {
     remove(hwnd);
     floating_.insert(hwnd);
@@ -148,6 +151,7 @@ void TilingModel::setFloating(WindowId hwnd, bool floating) {
 }
 
 void TilingModel::forget(WindowId hwnd) {
+  ++revision_;
   remove(hwnd);
   floating_.erase(hwnd);
 }
@@ -157,7 +161,10 @@ QString TilingModel::layout(const WorkspaceKey& key, const QString& fallback) co
   return found == layouts_.end() ? fallback : found->second;
 }
 
-void TilingModel::setLayout(const WorkspaceKey& key, const QString& name) { layouts_[key] = name; }
+void TilingModel::setLayout(const WorkspaceKey& key, const QString& name) {
+  ++revision_;
+  layouts_[key] = name;
+}
 
 const WorkspaceView& TilingModel::view(const WorkspaceKey& key) const {
   static const WorkspaceView defaults;
@@ -166,12 +173,14 @@ const WorkspaceView& TilingModel::view(const WorkspaceKey& key) const {
 }
 
 void TilingModel::clearRatios() {
+  ++revision_;
   for (auto& entry : views_) entry.second.ratio.reset();
 }
 
 void TilingModel::resetSizes(const WorkspaceKey& key) {
   const auto found = views_.find(key);
   if (found == views_.end()) return;
+  ++revision_;
   found->second.ratio.reset();
   found->second.weights.clear();
 }
@@ -182,6 +191,7 @@ bool TilingModel::swap(WindowId a, WindowId b) {
   const Where wa = find(a);
   const Where wb = find(b);
   if (!wa.list || !wb.list || wa.slot == wb.slot) return false;
+  ++revision_;
   std::iter_swap(wa.list->begin() + static_cast<std::ptrdiff_t>(wa.slot),
                  wa.list->begin() + static_cast<std::ptrdiff_t>(wb.slot));
   return true;
@@ -190,6 +200,7 @@ bool TilingModel::swap(WindowId a, WindowId b) {
 bool TilingModel::promote(WindowId hwnd) {
   const Where where = find(hwnd);
   if (!where.list || where.slot == 0) return false;
+  ++revision_;
   std::rotate(where.list->begin(), where.list->begin() + static_cast<std::ptrdiff_t>(where.slot),
               where.list->begin() + static_cast<std::ptrdiff_t>(where.slot) + 1);
   return true;
@@ -201,6 +212,7 @@ bool TilingModel::stackOnto(WindowId hwnd, WindowId target) {
   const Where from = find(hwnd);
   const Where to = find(target);
   if (!from.list || !to.list || from.slot == to.slot) return false;
+  ++revision_;
   // Leave the old slot first, remembering the target by its window (the indexes shift).
   remove(hwnd);
   owner_[hwnd] = *key;
@@ -215,6 +227,7 @@ bool TilingModel::unstack(WindowId hwnd) {
   const std::optional<WorkspaceKey> key = keyOf(hwnd);
   const Where where = find(hwnd);
   if (!key || !where.list || (*where.list)[where.slot].windows.size() < 2) return false;
+  ++revision_;
   remove(hwnd);
   owner_[hwnd] = *key;
   where.list->insert(where.list->begin() + static_cast<std::ptrdiff_t>(where.slot) + 1,
@@ -228,6 +241,7 @@ WindowId TilingModel::cycle(WindowId hwnd, int step) {
   Slot& slot = (*where.list)[where.slot];
   const size_t count = slot.windows.size();
   if (count < 2) return 0;
+  ++revision_;
   const size_t next = (slot.top + (step > 0 ? 1 : count - 1)) % count;
   setTop(owner_[hwnd], slot, next);
   return slot.topWindow();
@@ -238,11 +252,13 @@ bool TilingModel::raiseInStack(WindowId hwnd) {
   if (!where.list) return false;
   Slot& slot = (*where.list)[where.slot];
   if (slot.top == where.index) return false;
+  ++revision_;
   setTop(owner_[hwnd], slot, where.index);
   return true;
 }
 
 void TilingModel::clear() {
+  ++revision_;
   views_.clear();
   stacks_.clear();
   owner_.clear();

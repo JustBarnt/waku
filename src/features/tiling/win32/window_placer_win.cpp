@@ -124,6 +124,7 @@ class Win32WindowPlacer final : public WindowPlacer {
 
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
+    facts.pid = static_cast<quint32>(pid);
     facts.ownProcess = pid == GetCurrentProcessId();
     if (pid && !facts.ownProcess) {
       HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);

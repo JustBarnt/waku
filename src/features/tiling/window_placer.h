@@ -28,6 +28,7 @@ struct WindowFacts {
   bool caption = false;         // WS_CAPTION
   bool elevated = false;        // its process runs elevated
   bool ownProcess = false;      // a window of waku itself
+  quint32 pid = 0;              // its process id; 0 when unknown
   QString processName;          // "notepad.exe"; empty when unknown
   QString className;
   QString title;

@@ -2,6 +2,7 @@
 
 #include <QString>
 #include <compare>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <set>
@@ -32,6 +33,8 @@ struct WorkspaceView {
   bool flipVertical = false;           // mirror top to bottom
   WindowId monocle = 0;                // the window that fills the work area; 0 for none
   std::map<WindowId, double> weights;  // a window's share against its neighbours (default 1)
+
+  friend bool operator==(const WorkspaceView&, const WorkspaceView&) = default;
 };
 
 // One slot of a layout. Usually one window; windows that were stacked onto it share it, and only
@@ -45,12 +48,17 @@ struct Slot {
 
 // What the tiler remembers: per workspace an ordered list of slots (the first is the main one;
 // each holds one window or a stack of windows), a layout name that overrides the default, and one
-// set of floating windows (never placed). In memory only. GUI thread only.
+// set of floating windows (never placed). GUI thread only. The engine saves it to a file
+// (tiling_state.h) so a crash, reload or quit of waku does not lose it.
 //
 // "The stack" below is the list of slots, in order, as their top windows: the layout counts slots,
 // not windows. A window that is below the top of a stack is still managed.
 class TilingModel {
  public:
+  // Goes up on every call that may change the model, so a saver can tell that something changed
+  // since its last write. A call that turns out to change nothing may still move it.
+  std::uint64_t revision() const { return revision_; }
+
   // Appends `hwnd` to the stack of `key`; moves it there when it is in another stack. A window
   // that floats leaves the float set.
   void add(const WorkspaceKey& key, WindowId hwnd);
@@ -78,17 +86,28 @@ class TilingModel {
   void setFloating(WindowId hwnd, bool floating);
   bool isFloating(WindowId hwnd) const { return floating_.count(hwnd) != 0; }
   int floatingCount() const { return static_cast<int>(floating_.size()); }
+  const std::set<WindowId>& floating() const { return floating_; }
   // Forgets the window entirely (stack and float set).
   void forget(WindowId hwnd);
 
   // The layout of a workspace: its own when set, else `fallback`.
   QString layout(const WorkspaceKey& key, const QString& fallback) const;
   void setLayout(const WorkspaceKey& key, const QString& name);
-  void clearLayouts() { layouts_.clear(); }
+  void clearLayouts() {
+    ++revision_;
+    layouts_.clear();
+  }
+  // Every layout override, an empty workspace's included.
+  const std::map<WorkspaceKey, QString>& layouts() const { return layouts_; }
 
   // The adjustments of a workspace (the defaults for an unknown one) and a way to change them.
   const WorkspaceView& view(const WorkspaceKey& key) const;
-  WorkspaceView& edit(const WorkspaceKey& key) { return views_[key]; }
+  WorkspaceView& edit(const WorkspaceKey& key) {
+    ++revision_;
+    return views_[key];
+  }
+  // Every workspace that has adjustments, an empty workspace's included.
+  const std::map<WorkspaceKey, WorkspaceView>& views() const { return views_; }
   // Forgets every ratio override (the default ratio changed).
   void clearRatios();
   // Forgets the sizes a workspace was given by hand, its ratio and weights: its layout changed, and
@@ -133,6 +152,7 @@ class TilingModel {
   std::map<WorkspaceKey, QString> layouts_;
   std::map<WorkspaceKey, WorkspaceView> views_;
   std::set<WindowId> floating_;
+  std::uint64_t revision_ = 0;
 };
 
 }  // namespace waku::tiling

@@ -17,6 +17,8 @@ waku_feature(
     tiling_model.cpp
     tiling_rules.h
     tiling_rules.cpp
+    tiling_state.h
+    tiling_state.cpp
     window_placer.h
   WIN32_SOURCES
     win32/tiling_hooks_win.cpp
@@ -33,6 +35,7 @@ waku_feature(
     tests/test_tiling_model.cpp
     tests/test_tiling_rules.cpp
     tests/test_tiling_service.cpp
+    tests/test_tiling_state.cpp
   SYSTEM_LIBS
     advapi32
     dwmapi
