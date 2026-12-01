@@ -273,3 +273,27 @@ TEST(TilingStateSameWindow, AnotherExecutableIsNot) {
   now.processName = QStringLiteral("notepad.exe");
   EXPECT_FALSE(isSameWindow(saved(), now));
 }
+
+TEST(TilingStateSameWindow, MissingHandleIsNot) {
+  SavedWindow before = saved();
+  WindowFacts now = facts();
+  before.hwnd = 0;
+  now.hwnd = 0;
+  EXPECT_FALSE(isSameWindow(before, now));
+}
+
+TEST(TilingStateSameWindow, UnknownPidIsNot) {
+  SavedWindow before = saved();
+  WindowFacts now = facts();
+  before.pid = 0;
+  now.pid = 0;
+  EXPECT_FALSE(isSameWindow(before, now));
+}
+
+TEST(TilingStateSameWindow, UnknownExeIsNot) {
+  SavedWindow before = saved();
+  WindowFacts now = facts();
+  before.exe = QStringLiteral("");
+  now.processName = QStringLiteral("");
+  EXPECT_FALSE(isSameWindow(before, now));
+}
