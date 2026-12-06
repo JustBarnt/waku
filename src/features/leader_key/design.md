@@ -6,8 +6,8 @@ or opens a nested group (leader, `o`, `s`: open Slack). The engine lives in waku
 the key tree, the navigation state and running the actions, all tested. The overlay is drawn by
 the QML shell.
 
-Status: built (Order of work steps 1 to 5 in waku; step 6, the overlay, in the shell). The
-"Later" types (`url`, `command`, `waku`) and the open points below are not built.
+Status: built (Order of work steps 1 to 5 in waku; step 6, the overlay, in the shell), and `url`
+entries since. The "Later" types `command` and `waku` and the open points below are not built.
 
 ## What it gives QML
 
@@ -68,8 +68,8 @@ waku reads:
 | `group` | yes | none; children in `actions` |
 | `application` | yes | a Start menu id (`"Slack"`, `"Dev Tools/Beta"`), an app name, an AUMID, or a path to an `.exe` |
 | `folder` | yes | a folder path; `%VAR%` and a leading `~` are expanded |
-| `url` | later | kept in the tree, shown, not run: `failed(label, "not supported yet")` |
-| `command` | later | the same |
+| `url` | yes | a URL with a scheme of two or more characters (`https://...`, `steam://open/friends`); the shell opens it with the scheme's handler. Without one: `failed(label, "not a URL: ...")` |
+| `command` | later | kept in the tree, shown, not run: `failed(label, "not supported yet")` |
 | `waku` | later | a `wakuc` line; waku's own type (see Later) |
 
 - `label` missing: the app's name for `application`, the last path segment for `folder`, the key
@@ -219,8 +219,9 @@ against `features/tiling`:
 
 All of these reuse what exists and fit the same `type`/`value` nodes.
 
-- **`url`**: `ShellExecuteEx` on the URL, after a check that it has a scheme (Leader Key alerts on
-  one without). Run after close, like an app.
+- **`url`**: built. `LeaderSystem::open` (`ShellExecuteEx`, the `open` verb) on the URL, after a
+  check that it has a scheme of two or more characters: Qt parses `C:\folder` with the scheme
+  `c`, so one letter counts as a drive, not a scheme. Run after close, like an app.
 - **`command`**: run hidden like a `keys.conf` command: `keymap::shellInvocation` and
   `kernel::startDetachedHidden` (`CREATE_NO_WINDOW`, output discarded, not waited for).
   `shellInvocation` moves to the kernel or a small shared helper then (second user). Shell choice:

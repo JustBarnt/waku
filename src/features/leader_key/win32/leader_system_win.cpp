@@ -2,7 +2,6 @@
 #include <QtGui/qscreen_platform.h>
 #include <shellapi.h>
 
-#include <QDir>
 #include <QGuiApplication>
 #include <QScreen>
 #include <memory>
@@ -56,7 +55,9 @@ class Win32LeaderSystem final : public LeaderSystem {
   }
 
   bool open(const QString& target) override {
-    const std::wstring file = QDir::toNativeSeparators(target).toStdWString();
+    // Unchanged: a URL keeps its slashes ("steam://open/friends"). Callers hand in paths with
+    // native separators already (expandPath).
+    const std::wstring file = target.toStdWString();
     SHELLEXECUTEINFOW info = {};
     info.cbSize = sizeof(info);
     info.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;

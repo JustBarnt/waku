@@ -110,9 +110,39 @@ TEST(LeaderActions, AFolderOpensWhenItExists) {
   EXPECT_EQ(system.opened.size(), 1);
 }
 
+TEST(LeaderActions, AUrlOpensWithTheHandlerOfItsScheme) {
+  FakeLeaderSystem system;
+  EXPECT_TRUE(runAction(action(NodeType::Url, "https://github.com"), system, nullptr).ok);
+  EXPECT_TRUE(runAction(action(NodeType::Url, " steam://open/friends "), system, nullptr).ok);
+  EXPECT_TRUE(runAction(action(NodeType::Url, "mailto:someone@example.com"), system, nullptr).ok);
+  EXPECT_EQ(system.opened, (QStringList{QStringLiteral("https://github.com"),
+                                        QStringLiteral("steam://open/friends"),
+                                        QStringLiteral("mailto:someone@example.com")}));
+}
+
+TEST(LeaderActions, AValueWithoutASchemeIsNotAUrl) {
+  FakeLeaderSystem system;
+  // A drive letter is not a scheme: "C:\..." is a path, even though it parses with the scheme "c".
+  for (const char* value : {"github.com", "C:\\Users", "", "   "}) {
+    const ActionResult result = runAction(action(NodeType::Url, value), system, nullptr);
+    EXPECT_FALSE(result.ok) << value;
+    EXPECT_TRUE(result.reason.startsWith(QStringLiteral("not a URL")))
+        << result.reason.toStdString();
+  }
+  EXPECT_TRUE(system.opened.isEmpty());
+}
+
+TEST(LeaderActions, AUrlTheShellRefusesSaysSo) {
+  FakeLeaderSystem system;
+  system.refused << QStringLiteral("nothing://here");
+  const ActionResult result = runAction(action(NodeType::Url, "nothing://here"), system, nullptr);
+  EXPECT_FALSE(result.ok);
+  EXPECT_EQ(result.reason, QStringLiteral("cannot open nothing://here"));
+}
+
 TEST(LeaderActions, LaterTypesAreNotRunYet) {
   FakeLeaderSystem system;
-  for (NodeType type : {NodeType::Url, NodeType::Command, NodeType::Waku}) {
+  for (NodeType type : {NodeType::Command, NodeType::Waku}) {
     const ActionResult result = runAction(action(type, "x"), system, nullptr);
     EXPECT_FALSE(result.ok);
     EXPECT_TRUE(result.reason.endsWith(QStringLiteral("not supported yet")));

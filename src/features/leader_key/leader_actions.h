@@ -22,7 +22,9 @@ struct ActionResult {
 //   3. Anything else: raise the window of that executable name, else open the name (the shell
 //      finds App Paths entries and execution aliases: "wt", "wezterm-gui").
 // folder: expanded like a path; opened in Explorer when it is a folder.
-// url, command, waku: not supported yet.
+// url: opened by the shell with the handler of its scheme ("https://...", "steam://...") when it
+//   has a scheme of two or more characters; anything else fails as "not a URL".
+// command, waku: not supported yet.
 ActionResult runAction(const Node& node, LeaderSystem& system, AppDirectory* apps);
 
 // `path` with %VAR% expanded and a leading "~" as the home folder, native separators.

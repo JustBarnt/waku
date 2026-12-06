@@ -41,8 +41,9 @@ deployed `modules\waku\widgets` folder show their properties and usage examples.
 - `IpcHandler`: declare a `target`, `enabled` and QML functions callable with `wakuc call`.
 - `LeaderKey` (`import waku.services`): a leader key after Leader Key for macOS. One key opens an
   overlay the shell draws; each key in it runs an entry or opens a group. The tree is
-  `leader.json` in the config home, in Leader Key's JSON (`group`, `application`, `folder`;
-  `url`, `command` and `waku` are read but not run yet); it reloads on save, and a bad file keeps
+  `leader.json` in the config home, in Leader Key's JSON (`group`, `application`, `folder`, and
+  `url`, opened by the handler of its scheme such as `https://` or `steam://`; `command` and
+  `waku` are read but not run yet); it reloads on save, and a bad file keeps
   the previous tree. Properties: `active`, `items` (`key`, `label`, `type`, `isGroup`, `count`,
   `value`, `appId` for `image://appicon/<appId>`), `path` (breadcrumbs), `screenName` (the
   monitor of the window you came from), `configPath`, `error`, `issues`. Calls: `toggle()` or

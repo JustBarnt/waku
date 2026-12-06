@@ -24,7 +24,9 @@ class LeaderSystem {
   // it has none.
   virtual bool raiseAppWindow(const QString& executable) = 0;
   // Opens `target` the way Explorer does (ShellExecuteEx, verb open): starts a program (a path,
-  // an App Paths name, an execution alias) or opens a folder. False when the shell refused.
+  // an App Paths name, an execution alias), opens a folder, or opens a URL with the handler of its
+  // scheme. `target` reaches the shell unchanged, so a path must already use native separators.
+  // False when the shell refused.
   virtual bool open(const QString& target) = 0;
   // The letter or digit of a key by its scan code on the overlay's keyboard layout ("o", or "O"
   // with `shift`); "" for any other key.

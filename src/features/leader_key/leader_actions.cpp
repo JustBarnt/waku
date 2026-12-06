@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QUrl>
 
 #include "kernel/win32/environment.h"
 
@@ -20,6 +21,13 @@ QString withExe(const QString& name) {
 
 ActionResult ok() { return {true, QString()}; }
 ActionResult fail(const QString& reason) { return {false, reason}; }
+
+// A URL has a scheme of two or more characters: "https://...", "steam://open/friends",
+// "mailto:a@b". One letter is a drive ("C:\folder" parses with the scheme "c"), not a URL.
+bool isUrl(const QString& value) {
+  const QUrl url(value, QUrl::StrictMode);
+  return url.isValid() && url.scheme().size() >= 2;
+}
 
 ActionResult runApplication(const QString& value, LeaderSystem& system, AppDirectory* apps) {
   if (isPath(value)) {
@@ -65,7 +73,12 @@ ActionResult runAction(const Node& node, LeaderSystem& system, AppDirectory* app
       if (!QFileInfo(path).isDir()) return fail(QStringLiteral("no folder %1").arg(path));
       return system.open(path) ? ok() : fail(QStringLiteral("cannot open %1").arg(path));
     }
-    case NodeType::Url:
+    case NodeType::Url: {
+      const QString url = node.value.trimmed();
+      if (!isUrl(url)) return fail(QStringLiteral("not a URL: %1").arg(url));
+      // The shell opens it with the handler its scheme is registered to (a browser, Steam ...).
+      return system.open(url) ? ok() : fail(QStringLiteral("cannot open %1").arg(url));
+    }
     case NodeType::Command:
     case NodeType::Waku:
       return fail(QStringLiteral("%1 entries are not supported yet").arg(typeName(node.type)));
