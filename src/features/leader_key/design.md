@@ -333,7 +333,10 @@ waku's bindings. So:
 
 New Windows APIs: `GetForegroundWindow`, `IsWindow`, `MonitorFromWindow`, `ShellExecuteExW`,
 `MapVirtualKeyExW`, `GetKeyboardLayout`, all documented. No undocumented API. The watcher and
-every action run on the GUI thread (`ShellExecuteEx` with `SEE_MASK_NOASYNC`, as in `apps`). One
+every action run on the GUI thread (`ShellExecuteEx` with `SEE_MASK_NOASYNC`). Open point: `apps`
+moved its launches to a worker thread because a start an antivirus holds froze the shell; the
+leader key still waits here, since a start the shell refuses must reach the caller as `failed`
+(the focus goes back). One
 new singleton, `LeaderKey`, with a row in `docs/architecture.md`.
 
 ## Order of work

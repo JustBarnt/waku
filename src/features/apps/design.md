@@ -44,7 +44,12 @@ resolver rejects hidden shortcuts.
 
 `win32/launch_win.cpp`. Shortcuts: `ShellExecuteEx` on the `.lnk` (verb `runas` for admin).
 Store apps: `kernel::activateAppByAumid`, then `ShellExecuteEx` on `shell:AppsFolder\<aumid>` when
-no window answers. Admin for a Store app goes through its execution alias: the only `.exe` in
+no window answers. Every `ShellExecuteEx` runs on a detached worker thread, never on the GUI thread:
+the call returns only once the program has started, and an antivirus that holds the start to
+analyse or sandbox the program (AVG) froze the whole shell for that long. So `launch`,
+`launchNew` and `openLocation` are true once the request is handed over; a start the shell refuses
+is only logged (`apps: cannot start <file> error <n>`), and its frecency is still counted. The
+activation of a running Store app stays on the GUI thread: it only raises a window. Admin for a Store app goes through its execution alias: the only `.exe` in
 `%LOCALAPPDATA%\Microsoft\WindowsApps\<PackageFamilyName>` (`findExecutionAlias`, read when the
 Store apps are listed and kept in `AppRecord::elevationAlias`), started with `runas` on a worker thread (`kernel::shellRunElevated`: the UAC prompt must not block the GUI thread); `launchAsAdmin` is true once the request is handed over and a declined prompt is only logged. A package
 with no alias or several has none, so `launchAsAdmin` returns false and the entry has no admin
