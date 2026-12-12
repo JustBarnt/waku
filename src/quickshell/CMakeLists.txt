@@ -40,6 +40,7 @@ function(waku_quickshell_service_module target uri header)
     PRIVATE waku_options waku_services)
   waku_qt_generated_code(${target})
   target_link_libraries(waku_quickshell_services INTERFACE ${target} ${target}plugin)
+  set_property(GLOBAL APPEND PROPERTY WAKU_QML_MODULE_TARGETS ${target})  # deploy copies it
 endfunction()
 
 # waku_quickshell_qml_module(<target> <uri>
@@ -76,6 +77,7 @@ function(waku_quickshell_qml_module target uri)
     PRIVATE waku_options waku_services)
   waku_qt_generated_code(${target})
   target_link_libraries(waku_quickshell PUBLIC ${target} ${target}plugin)
+  set_property(GLOBAL APPEND PROPERTY WAKU_QML_MODULE_TARGETS ${target})  # deploy copies it
 endfunction()
 
 add_subdirectory(core)
