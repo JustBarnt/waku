@@ -208,7 +208,9 @@ Quickshell compatibility modules: `Quickshell`, `Quickshell.Wayland`, `Quickshel
 
 The built-in widgets stay compiled into `waku.exe` (qmlcachegen, resources, static plugins). The
 source of one is `src/features/<f>/qml/<Name>.qml`. `deploy` also copies those files with `qmldir`
-and `.qmltypes` to `dist/waku/modules/` as a read-only reference (`docs/building.md`).
+and `.qmltypes` to `dist/waku/modules/` as a read-only reference (`docs/building.md`), together
+with every other QML module of `src/` (`waku`, `waku.services` and the Quickshell modules), so
+qmllint and qmlls resolve a shell's imports with one import path.
 
 A user changes a built-in widget by copying its file into the config home's `widgets/` folder,
 which `shell.qml` imports as a directory (`import "widgets"`), and editing the copy. Give the copy a

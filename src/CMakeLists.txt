@@ -25,3 +25,7 @@ foreach(unit IN ITEMS kernel control host ui features quickshell app)
   add_subdirectory(${unit})
 endforeach()
 include(modules/qml_modules.cmake)  # waku.services, waku.widgets
+# Every QML module target adds itself to WAKU_QML_MODULE_TARGETS where it is made, and
+# cmake/waku_deploy.cmake copies each to dist/waku/modules. These two are made in
+# modules/qml_modules.cmake, which stays untouched, so they are added here.
+set_property(GLOBAL APPEND PROPERTY WAKU_QML_MODULE_TARGETS waku_services waku_widgets)

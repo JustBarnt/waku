@@ -38,4 +38,5 @@ target_link_libraries(waku_quickshell
   PUBLIC Qt6::Quick Qt6::Qml waku_host
   PRIVATE waku_options waku_services)
 waku_qt_generated_code(waku_quickshell)
+set_property(GLOBAL APPEND PROPERTY WAKU_QML_MODULE_TARGETS waku_quickshell)  # deploy copies it
 

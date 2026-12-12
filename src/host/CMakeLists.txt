@@ -132,6 +132,7 @@ target_link_libraries(waku_host
   PUBLIC Qt6::Quick Qt6::Qml waku_host_base waku_control waku_kernel
   PRIVATE waku_options Qt6::QmlPrivate)
 waku_qt_generated_code(waku_host)
+set_property(GLOBAL APPEND PROPERTY WAKU_QML_MODULE_TARGETS waku_host)  # deploy copies it
 
 waku_contribute(
   TESTS

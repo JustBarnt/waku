@@ -198,7 +198,8 @@ the bar: `src/app/README.md`.
 can `import MyModule` for a Qt QML plugin built outside this repository. A folder follows the Qt
 layout: `modules\MyModule\qmldir`, the plugin DLL named in `qmldir`, and optionally a
 `.qmltypes` file. (The `dist\waku\modules` folder that `deploy` writes is a different thing: a
-read-only copy of the built-in widgets.)
+read-only copy of waku's own QML modules, the built-in widgets and the Quickshell modules, for
+reading and for qmllint and qmlls.)
 
 Build the plugin with the same Qt (major.minor), the same debug or release flavour and the same
 processor as the `waku.exe` that loads it. Before a folder is added, waku reads the metadata of
@@ -236,9 +237,12 @@ dist/waku/
   modules/waku/                the host QML files, qmldir and .qmltypes (module `waku`)
   modules/waku/widgets/        the built-in widget .qml files, qmldir, .qmltypes (`waku.widgets`)
   modules/waku/services/       qmldir and .qmltypes of the C++ services (`waku.services`)
+  modules/Quickshell/...       every Quickshell module (`Quickshell`, `Quickshell.Io`, ...): qmldir,
+                                .qmltypes and its .qml files
 ```
 
-The widgets stay compiled into `waku.exe`; `modules/` is a read-only reference. Copy a widget into
+The modules stay compiled into `waku.exe`; `modules/` is a read-only reference. Point qmlls or
+qmllint at `<dist>/waku/modules` and a shell's `import waku...` and `import Quickshell...` resolve. Copy a widget into
 the config home's `widgets/` folder to change it, and lint it with
 `qmllint -I <dist>/waku/modules widgets/Clock.qml`. The target never touches an installed or
 running copy. Note that a copy of `waku.exe` outside the checkout has no sample config to fall back
